@@ -10,19 +10,12 @@
 <style>
 /* ===========================================================
    1. PAGE COLORS (the "paint cans")
-   The room itself has its own colors in the JavaScript
-   section called ROOM_COLORS.
+   The rooms have their own colors in the JavaScript (ROOMS).
    =========================================================== */
 :root {
-  --sky:   #FFE3EC;
-  --wall:  #FFF6F9;
-  --roof:  #E8638F;
-  --door:  #C73B6E;
-  --trim:  #F6A9C3;
-  --ink:   #6B1F3A;
-  --soft:  #A0566F;
-  --glow:  #FFD9A0;
-  --card:  #FFFFFF;
+  --sky:  #FFE3EC; --wall: #FFF6F9; --roof: #E8638F; --door: #C73B6E;
+  --trim: #F6A9C3; --ink:  #6B1F3A; --soft: #A0566F; --glow: #FFD9A0;
+  --card: #FFFFFF;
   color-scheme: light;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
@@ -45,8 +38,7 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body {
-  background: var(--sky);
-  color: var(--ink);
+  background: var(--sky); color: var(--ink);
   font-family: "Fredoka", "Nunito", "Segoe UI", system-ui, sans-serif;
   overflow-x: hidden;
 }
@@ -58,44 +50,30 @@ button { font: inherit; color: inherit; }
    2. OUTSIDE: the house and its front door
    =========================================================== */
 .outside {
-  min-height: 100%;
-  display: grid;
-  place-items: center;
-  padding: 2rem 1rem;
-  text-align: center;
+  min-height: 100%; display: grid; place-items: center;
+  padding: 2rem 1rem; text-align: center;
   transition: transform 0.9s ease-in, opacity 0.9s ease-in;
 }
 .outside.zoom { transform: scale(6); opacity: 0; }
 .knock { font-family: "Caveat", cursive; font-size: clamp(2rem, 7vw, 3rem); margin: 0 0 1.5rem; }
-
 .house { --w: min(340px, 82vw); width: var(--w); margin: 0 auto; }
-.roof {
-  width: 116%; margin-left: -8%;
-  height: calc(var(--w) * 0.42);
-  background: var(--roof);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
+.roof { width: 116%; margin-left: -8%; height: calc(var(--w) * 0.42); background: var(--roof); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .walls { position: relative; height: calc(var(--w) * 0.78); background: var(--wall); border-radius: 0 0 6px 6px; }
 .window {
   position: absolute; top: 14%; width: 22%; aspect-ratio: 1;
-  background: var(--glow); border: 6px solid var(--trim);
-  border-radius: 50% 50% 8px 8px;
-  display: grid; place-items: center;
-  color: var(--roof); font-size: calc(var(--w) * 0.07);
+  background: var(--glow); border: 6px solid var(--trim); border-radius: 50% 50% 8px 8px;
+  display: grid; place-items: center; color: var(--roof); font-size: calc(var(--w) * 0.07);
 }
 .window.left { left: 9%; } .window.right { right: 9%; }
 .doorway {
-  position: absolute; bottom: 0; left: 50%; translate: -50% 0;
-  width: 30%; height: 64%;
+  position: absolute; bottom: 0; left: 50%; translate: -50% 0; width: 30%; height: 64%;
   border-radius: 999px 999px 0 0;
   background: radial-gradient(circle at 50% 60%, #fff4dc, var(--glow) 70%);
   perspective: 900px;
 }
 .door {
-  position: absolute; inset: 0; border: 0;
-  border-radius: 999px 999px 0 0;
-  background: var(--door); cursor: pointer;
-  transform-origin: left center;
+  position: absolute; inset: 0; border: 0; border-radius: 999px 999px 0 0;
+  background: var(--door); cursor: pointer; transform-origin: left center;
   transition: transform 0.9s cubic-bezier(.6,.05,.3,1);
 }
 .door .knob { position: absolute; right: 14%; top: 55%; width: 12%; aspect-ratio: 1; border-radius: 50%; background: var(--glow); }
@@ -103,51 +81,45 @@ button { font: inherit; color: inherit; }
 .door:hover { transform: rotateY(-12deg); }
 .house.open .door { transform: rotateY(-105deg); }
 .sign {
-  position: absolute; bottom: 66%; left: 50%; translate: -50% 0;
-  padding: 0.15em 0.8em; background: var(--card);
-  border: 2px solid var(--trim); border-radius: 10px;
+  position: absolute; bottom: 66%; left: 50%; translate: -50% 0; padding: 0.15em 0.8em;
+  background: var(--card); border: 2px solid var(--trim); border-radius: 10px;
   font-family: "Caveat", cursive; font-size: calc(var(--w) * 0.075); white-space: nowrap;
 }
 .step { width: 40%; height: 10px; margin: 0 auto; background: var(--trim); border-radius: 0 0 8px 8px; }
-.hint { color: var(--soft); }
+.hint { color: var(--soft); margin: 0.5rem 0 0; }
 .outside .hint { margin-top: 1.5rem; }
 
 /* ===========================================================
-   3. INSIDE: the isometric room
+   3. INSIDE: the rooms
    =========================================================== */
-.inside {
-  min-height: 100%;
-  display: flex; flex-direction: column; align-items: center;
-  padding: 1.25rem 1rem 2rem;
-}
+.inside { min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: 1.25rem 1rem 2rem; }
 .inside.show { animation: arrive 0.8s ease-out; }
 @keyframes arrive { from { opacity: 0; transform: scale(0.96); } }
 
 .topbar {
   width: 100%; max-width: 880px;
-  display: flex; justify-content: space-between; align-items: center;
-  flex-wrap: wrap; gap: 0.5rem 1rem;
+  display: flex; justify-content: space-between; align-items: flex-end;
+  flex-wrap: wrap; gap: 0.75rem 1rem;
 }
-.topbar h1 {
-  margin: 0; font-family: "Caveat", cursive; font-weight: 700;
-  font-size: clamp(2rem, 8vw, 3rem); line-height: 1; color: var(--roof);
+.topbar h1 { margin: 0; font-family: "Caveat", cursive; font-weight: 700; font-size: clamp(2rem, 8vw, 3rem); line-height: 1; color: var(--roof); }
+.room-name { margin: 0.2rem 0 0; color: var(--soft); }
+.controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.chip {
+  padding: 0.35rem 0.85rem; border-radius: 999px;
+  background: var(--card); border: 2px solid var(--trim); font-size: 0.9rem;
 }
-.tracker {
-  padding: 0.35rem 0.9rem; border-radius: 999px;
-  background: var(--card); border: 2px solid var(--trim); font-size: 0.95rem;
-}
+button.chip { cursor: pointer; }
+button.chip[aria-pressed="false"] { opacity: 0.6; }
 
-#room { width: 100%; max-width: 880px; height: auto; margin-top: 0.5rem; overflow: visible; }
+.stage { position: relative; width: 100%; max-width: 880px; margin-top: 0.5rem; }
+.room { display: block; width: 100%; height: auto; overflow: visible; transition: opacity 0.35s ease, transform 0.35s ease; }
+.room.leaving { opacity: 0; transform: scale(1.06); }
+.room.entering { animation: enterRoom 0.45s ease-out; }
+@keyframes enterRoom { from { opacity: 0; transform: scale(0.95); } }
 
-/* Every object she can tap is a ".spot" */
 .spot { cursor: pointer; transition: transform 0.2s ease, filter 0.2s ease; outline: none; }
-.spot:hover, .spot:focus-visible {
-  transform: translateY(-5px);
-  filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #FF8FB3);
-}
+.spot:hover, .spot:focus-visible { transform: translateY(-5px); filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #FF8FB3); }
 .spot .hit { fill: transparent; }
-
-/* Twinkling sparkles show which things haven't been found yet */
 .sparkle {
   fill: #FFFFFF; stroke: #FF8FB3; stroke-width: 1.5;
   transform-box: fill-box; transform-origin: center;
@@ -156,21 +128,39 @@ button { font: inherit; color: inherit; }
 .spot.found .sparkle { display: none; }
 @keyframes twinkle { 0%,100% { opacity: 0.25; scale: 0.6; } 50% { opacity: 1; scale: 1.1; } }
 
-.leave {
-  margin-top: 1rem; background: none;
-  border: 2px solid var(--trim); border-radius: 999px;
-  padding: 0.5rem 1.25rem; cursor: pointer; color: var(--soft);
+/* Lighting layers: a dark "night" film and warm lamp light on top */
+.shadowfilm { mix-blend-mode: multiply; pointer-events: none; transition: opacity 0.6s ease; }
+.lamplight  { mix-blend-mode: screen; pointer-events: none; transition: opacity 0.6s ease; }
+
+/* ---- Living details: tiny movements that make the house feel alive ---- */
+.breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3.4s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scaleY(1.07); } }
+.steam { opacity: 0; animation: steam 3s ease-in-out infinite; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(4px); } 40% { opacity: 0.8; } 100% { opacity: 0; transform: translateY(-16px); } }
+.sway { transform-box: fill-box; transform-origin: 50% 0; animation: sway 5s ease-in-out infinite; }
+@keyframes sway { 50% { transform: rotate(1.6deg); } }
+.zzz { animation: zzz 3s ease-in-out infinite; }
+@keyframes zzz { 0% { opacity: 0; transform: translate(0, 4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -12px); } }
+.bulb { animation: bulb 2.4s ease-in-out infinite; }
+@keyframes bulb { 50% { opacity: 0.35; } }
+
+.leave { margin-top: 1rem; background: none; border: 2px solid var(--trim); border-radius: 999px; padding: 0.5rem 1.25rem; cursor: pointer; color: var(--soft); }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); translate: -50% 0;
+  padding: 0.55rem 1.1rem; border-radius: 999px; background: var(--door); color: #fff;
+  opacity: 0; transition: opacity 0.3s ease; pointer-events: none;
 }
+.toast.show { opacity: 1; }
 
 /* ===========================================================
-   4. THE POP-UP CARD that opens when she taps something
+   4. THE POP-UP CARD
    =========================================================== */
 dialog.panel {
-  width: min(440px, calc(100% - 2rem));
+  width: min(440px, calc(100% - 2rem)); max-height: 85vh;
   border: 3px solid var(--trim); border-radius: 26px;
   padding: 1.75rem 1.5rem 1.5rem;
-  background: var(--card); color: var(--ink);
-  text-align: center;
+  background: var(--card); color: var(--ink); text-align: center;
 }
 dialog.panel::backdrop { background: rgba(120, 30, 70, 0.35); backdrop-filter: blur(3px); }
 dialog.panel[open] { animation: pop 0.25s ease-out; }
@@ -179,36 +169,34 @@ dialog.panel[open] { animation: pop 0.25s ease-out; }
 .panel p { line-height: 1.55; margin: 0.4rem 0; }
 .panel .big-hand { font-family: "Caveat", cursive; font-size: 1.9rem; line-height: 1.3; }
 .panel .muted { color: var(--soft); font-size: 0.95rem; }
-.panel .close {
-  position: absolute; top: 0.6rem; right: 0.8rem;
-  border: 0; background: none; font-size: 1.5rem; cursor: pointer; color: var(--soft);
-}
-.pill-btn {
-  margin-top: 1rem; border: 0; border-radius: 999px;
-  padding: 0.6rem 1.3rem; background: var(--door); color: #fff; cursor: pointer;
-}
+.panel .close { position: absolute; top: 0.6rem; right: 0.8rem; border: 0; background: none; font-size: 1.5rem; cursor: pointer; color: var(--soft); }
+.pill-btn { margin-top: 1rem; border: 0; border-radius: 999px; padding: 0.6rem 1.3rem; background: var(--door); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+.pill-btn.ghost { background: transparent; color: var(--ink); border: 2px solid var(--trim); }
 .days { font-size: 3.6rem; font-weight: 600; line-height: 1.05; color: var(--door); font-variant-numeric: tabular-nums; }
 .clock-row { display: flex; justify-content: center; gap: 1.25rem; margin: 0.6rem 0 0.9rem; font-variant-numeric: tabular-nums; }
 .clock-row b { display: block; font-size: 1.5rem; font-weight: 500; }
 .clock-row small { color: var(--soft); }
 
-.letters { display: grid; gap: 0.6rem; margin-top: 0.5rem; text-align: left; }
-.letter-btn {
-  display: flex; align-items: center; gap: 0.75rem;
-  width: 100%; padding: 0.7rem 0.9rem;
-  border: 2px solid var(--trim); border-radius: 14px;
-  background: transparent; cursor: pointer; text-align: left;
+.list { display: grid; gap: 0.6rem; margin-top: 0.5rem; text-align: left; }
+.list-item {
+  display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.7rem 0.9rem;
+  border: 2px solid var(--trim); border-radius: 14px; background: transparent; text-align: left;
 }
-.letter-btn span { font-size: 1.4rem; }
-.letter-btn small { display: block; color: var(--soft); }
-.letter-btn[disabled] { cursor: default; opacity: 0.6; }
-.letter-paper {
+button.list-item { cursor: pointer; }
+.list-item > span { font-size: 1.4rem; }
+.list-item small { display: block; color: var(--soft); }
+.list-item a { color: var(--door); }
+.list-item[disabled] { cursor: default; opacity: 0.6; }
+.paper {
   text-align: left; padding: 1rem 1.1rem; border-radius: 10px;
   background: #FFF8EC; color: #5a2236;
-  font-family: "Caveat", cursive; font-size: 1.55rem; line-height: 1.35;
-  white-space: pre-line;
+  font-family: "Caveat", cursive; font-size: 1.55rem; line-height: 1.35; white-space: pre-line;
 }
-.reason-pop { animation: pop 0.35s ease-out; }
+.diary { text-align: left; display: grid; gap: 1rem; }
+.diary b { display: block; color: var(--door); font-weight: 500; }
+.diary p { margin: 0.15rem 0 0; }
+.photo { width: 100%; max-height: 50vh; object-fit: contain; border-radius: 12px; background: #fff; }
+.pop-in { animation: pop 0.35s ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -228,9 +216,7 @@ dialog.panel[open] { animation: pop 0.25s ease-out; }
         <div class="window right">♥</div>
         <div class="sign" id="sign"></div>
         <div class="doorway">
-          <button class="door" id="door" aria-label="Open the door">
-            <span class="heart">♥</span><span class="knob"></span>
-          </button>
+          <button class="door" id="door" aria-label="Open the door"><span class="heart">♥</span><span class="knob"></span></button>
         </div>
       </div>
       <div class="step"></div>
@@ -242,22 +228,31 @@ dialog.panel[open] { animation: pop 0.25s ease-out; }
 <!-- ======================= INSIDE ======================= -->
 <main class="inside" id="inside" hidden>
   <div class="topbar">
-    <h1 id="welcome"></h1>
-    <div class="tracker" id="tracker"></div>
+    <div>
+      <h1 id="welcome"></h1>
+      <p class="room-name" id="roomName">Living room</p>
+    </div>
+    <div class="controls">
+      <span class="chip" id="tracker"></span>
+      <button class="chip" id="musicBtn" aria-pressed="true">♪ Music</button>
+      <button class="chip" id="soundBtn" aria-pressed="true">🔔 Sounds</button>
+    </div>
   </div>
 
-  <!-- The whole room is drawn into this SVG by JavaScript -->
-  <svg id="room" viewBox="-375 -285 750 720" role="group" aria-label="The living room"></svg>
+  <div class="stage">
+    <svg class="room" id="living"  viewBox="-375 -285 750 720" role="group" aria-label="Living room"></svg>
+    <svg class="room" id="bedroom" viewBox="-375 -285 750 720" role="group" aria-label="Bedroom" hidden></svg>
+  </div>
 
-  <p class="hint">Tap the sparkly things to explore the room</p>
+  <p class="hint">Tap the sparkly things to explore. Doorways lead to other rooms.</p>
   <button class="leave" id="leave">Step outside</button>
 </main>
 
-<!-- The pop-up card -->
 <dialog class="panel" id="panel">
   <button class="close" id="closePanel" aria-label="Close">×</button>
   <div id="panelBody"></div>
 </dialog>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 /* ===========================================================
@@ -266,11 +261,15 @@ dialog.panel[open] { animation: pop 0.25s ease-out; }
 const CONFIG = {
   herName: "Mon Sherry",
   catName: "Mochi",
-  startYear: 2026,          // ⚠️ change to the year you started
+  startYear: 2026,
   startMonth: 4,
   startDay: 19,
 
-  // Sticky note on the wall: a different one each day
+  // Background music. Leave "" for the built-in music box tune,
+  // or upload an mp3 next to index.html and write its name, e.g. "our-song.mp3"
+  musicFile: "",
+
+  // Sticky note in the living room: a different one each day
   notes: [
     "Good morning, future wife.",
     "You make ordinary days feel like a holiday.",
@@ -281,7 +280,7 @@ const CONFIG = {
     "Don't forget your dailies. :3"
   ],
 
-  // The jar of hearts: write as many as you want!
+  // Jar of hearts: write as many as you want!
   reasons: [
     "The way you pay attention to every details.",
     "You make me want to be a better person.",
@@ -293,7 +292,7 @@ const CONFIG = {
     "You believe in me even when I don’t."
   ],
 
-  // Letters on the table. Add "unlock" (year-month-day) to lock one until that date.
+  // Letters on the coffee table. "unlock" (year-month-day) locks one until that date.
   letters: [
     { emoji: "🌧️", title: "Open when you’re sad",
       text: "Hey you.\nIt’s okay to have a sad day. You don’t have to fix it right now.\nI’m one message away, always.\n— me" },
@@ -305,49 +304,67 @@ const CONFIG = {
       text: "Happy anniversary! I love you so much." }
   ],
 
-  // Shown once she has found everything in the room
+  // Photo frames. Upload pictures into a "photos" folder next to index.html.
+  // Example: { src: "photos/first-date.jpg", caption: "Our first date" }
+  photos: [],
+
+  // The radio. While this is empty she sees "coming soon".
+  // "link" can be a Spotify or YouTube link (optional). Example:
+  // { title: "Song name", artist: "Artist", note: "Why this song reminds me of you.", link: "" }
+  songs: [],
+
+  // The diary on the bedroom bookshelf: little moments from your story.
+  // Add more like: { date: "Our first date", text: "What happened." }
+  diary: [
+    { date: "19 April", text: "You jokingly said “let’s get married.” I pretended to think about it. (I didn’t need to.)" }
+  ],
+
+  // The bed: goodnight messages (one is picked at random)
+  goodnights: [
+    "Goodnight. I hope you dream of something warm and silly.",
+    "Rest now. Tomorrow’s problems can wait until tomorrow.",
+    "Sleep well, future wife."
+  ],
+
+  mirrorMessage: "Look who’s here: my favorite person in the whole world.",
+  // Shown once she has found everything in the house
   secretMessage: "You explored every corner of our little house, but there are always more to explore soon, just like us exploring each other every time."
 };
 
 /* ===========================================================
    ROOM COLORS
    =========================================================== */
-const ROOM_COLORS = {
-  floor: "#E9B9A4", floorLine: "#D79F89",
-  wallLeft: "#F7BFD2", wallRight: "#FBD3E0", wallCap: "#FFE9F0",
-  baseboard: "#FFFFFF",
+const ROOMS = {
+  living: {
+    label: "Living room",
+    floor: "#E9B9A4", floorLine: "#D79F89",
+    wallLeft: "#F7BFD2", wallRight: "#FBD3E0", wallCap: "#FFE9F0", curtain: "#E26F98"
+  },
+  bedroom: {
+    label: "Bedroom",
+    floor: "#DDB4A6", floorLine: "#C99A8B",
+    wallLeft: "#E9C2E6", wallRight: "#F3D5EE", wallCap: "#FBEAF7", curtain: "#B98AD8"
+  }
+};
+const C = {
+  accent: "#E8638F", wood: "#F1C4A6", woodDark: "#C98D6E",
   sofa: "#E26F98", sofaSeat: "#EA88A9", cushion: "#FFD1DF",
-  wood: "#F1C4A6", woodDark: "#C98D6E",
-  cabinet: "#EE9FBA", radio: "#9ED8C9",
-  pot: "#C7A4DE", leaf: "#7CC49A", leafDark: "#5FAF85",
-  rug: "#FFF0F5", rugLine: "#F4A9C2",
-  cat: "#9B8E9C", catLight: "#D8CED8",
-  accent: "#E8638F"
+  cabinet: "#EE9FBA", radio: "#9ED8C9", pot: "#C7A4DE", leaf: "#7CC49A", leafDark: "#5FAF85",
+  rug: "#FFF0F5", rugLine: "#F4A9C2", cat: "#9B8E9C", catLight: "#D8CED8",
+  bedFrame: "#D98CB3", blanket: "#F28DB2", sheet: "#FFFFFF", shelf: "#E6A5C4", bear: "#C9976F"
 };
 
 /* ===========================================================
    ISOMETRIC MATH
-   Imagine the room as a grid of floor tiles.
-   x = steps toward the right wall's end, y = steps toward
-   the left wall's end, z = height. iso() turns those three
-   numbers into a spot on the screen, like a camera looking
-   at the room from a corner of the ceiling.
+   x = toward the right wall's end, y = toward the left wall's
+   end, z = height. iso() is the "camera" that turns those three
+   numbers into a spot on the screen.
    =========================================================== */
-const U = 34.64;  // how far one tile moves sideways on screen
-const V = 20;     // how far one tile moves down on screen
-const H = 40;     // how far one unit of height moves up
+const U = 34.64, V = 20, H = 40;
+const iso = (x, y, z) => [(x - y) * U, (x + y) * V - z * H];
+const pts = list => list.map(p => iso(...p).map(n => n.toFixed(1)).join(",")).join(" ");
+const poly = (list, fill, extra = "") => `<polygon points="${pts(list)}" fill="${fill}" ${extra}/>`;
 
-function iso(x, y, z) {
-  return [(x - y) * U, (x + y) * V - z * H];
-}
-function pts(list) {
-  return list.map(p => iso(p[0], p[1], p[2]).map(n => n.toFixed(1)).join(",")).join(" ");
-}
-function poly(list, fill) {
-  return `<polygon points="${pts(list)}" fill="${fill}"/>`;
-}
-
-// Lighten (positive) or darken (negative) a hex color
 function shade(hex, amount) {
   const n = parseInt(hex.slice(1), 16);
   const target = amount < 0 ? 0 : 255, p = Math.abs(amount);
@@ -355,178 +372,187 @@ function shade(hex, amount) {
   return `rgb(${mix(n >> 16)},${mix((n >> 8) & 255)},${mix(n & 255)})`;
 }
 
-// Every piece of furniture is just a box with three visible sides
+// Furniture = boxes with three visible sides (like LEGO bricks)
 function box(x, y, z, w, d, h, color) {
-  const x2 = x + w, y2 = y + d, top = z + h;
-  return (
-    poly([[x, y2, z], [x2, y2, z], [x2, y2, top], [x, y2, top]], color) +              // left-facing side
-    poly([[x2, y, z], [x2, y2, z], [x2, y2, top], [x2, y, top]], shade(color, -0.14)) + // right-facing side
-    poly([[x, y, top], [x2, y, top], [x2, y2, top], [x, y2, top]], shade(color, 0.18))  // top
-  );
+  const x2 = x + w, y2 = y + d, t = z + h;
+  return poly([[x, y2, z], [x2, y2, z], [x2, y2, t], [x, y2, t]], color) +
+         poly([[x2, y, z], [x2, y2, z], [x2, y2, t], [x2, y, t]], shade(color, -0.14)) +
+         poly([[x, y, t], [x2, y, t], [x2, y2, t], [x, y2, t]], shade(color, 0.18));
 }
 
-// "Stickers" for flat surfaces: draw normal 2D shapes and they get
-// bent onto the wall or floor, like a decal on a box.
-const onRightWall = (y = 0) => `matrix(${U},${V},0,${H},${-U * y},${V * y})`;  // uses (x, -height)
-const onLeftWall  = (x = 0) => `matrix(${U},${-V},0,${H},${U * x},${V * x})`;  // uses (-y, -height)
-const onFloor     = (z = 0) => `matrix(${U},${V},${-U},${V},0,${-H * z})`;     // uses (x, y)
+// "Stickers": flat drawings bent onto a wall or floor
+const onRightWall = (y = 0) => `matrix(${U},${V},0,${H},${-U * y},${V * y})`;  // draw with (x, -height)
+const onLeftWall  = (x = 0) => `matrix(${U},${-V},0,${H},${U * x},${V * x})`;  // draw with (-y, -height)
+const onFloor     = (z = 0) => `matrix(${U},${V},${-U},${V},0,${-H * z})`;     // draw with (x, y)
 
-function heart(cx, cy, size, fill) {
-  return `<path transform="translate(${cx},${cy}) scale(${size})" d="M0 .9C-1.3 0-.6-1.1 0-.35C.6-1.1 1.3 0 0 .9Z" fill="${fill}"/>`;
-}
-function sparkle(x, y) {
-  return `<g transform="translate(${x},${y})"><path class="sparkle" d="M0-11L3-3 11 0 3 3 0 11-3 3-11 0-3-3Z"/></g>`;
-}
-function spot(id, label, inner, hitX, hitY, hitR, sparkX, sparkY) {
+const heart = (cx, cy, size, fill) =>
+  `<path transform="translate(${cx},${cy}) scale(${size})" d="M0 .9C-1.3 0-.6-1.1 0-.35C.6-1.1 1.3 0 0 .9Z" fill="${fill}"/>`;
+const sparkle = (x, y) => `<g transform="translate(${x},${y})"><path class="sparkle" d="M0-11L3-3 11 0 3 3 0 11-3 3-11 0-3-3Z"/></g>`;
+
+// A thing she can tap. hit = invisible bigger circle so it's easy to tap on a phone
+function spot(id, label, inner, [hx, hy], hitR, [sx, sy]) {
   return `<g class="spot" data-spot="${id}" tabindex="0" role="button" aria-label="${label}">
-    <circle class="hit" cx="${hitX}" cy="${hitY}" r="${hitR}"/>
-    ${inner}
-    ${sparkle(sparkX, sparkY)}
+    <circle class="hit" cx="${hx}" cy="${hy}" r="${hitR}"/>${inner}${sparkle(sx, sy)}</g>`;
+}
+// A doorway to another room
+function navSpot(goTo, label, inner, [hx, hy], hitR) {
+  return `<g class="spot" data-go="${goTo}" tabindex="0" role="button" aria-label="${label}">
+    <circle class="hit" cx="${hx}" cy="${hy}" r="${hitR}"/>${inner}</g>`;
+}
+
+/* ---------- Pieces shared by both rooms ---------- */
+function shell(R) {
+  let s = box(-0.3, -0.3, -0.4, 10.3, 10.3, 0.4, R.floor);
+  s += poly([[0, 0, 0], [0, 10, 0], [0, 10, 6], [0, 0, 6]], R.wallLeft);
+  s += poly([[0, 0, 0], [10, 0, 0], [10, 0, 6], [0, 0, 6]], R.wallRight);
+  s += poly([[-0.3, -0.3, 6], [-0.3, 10, 6], [0, 10, 6], [0, 0, 6]], R.wallCap);
+  s += poly([[-0.3, -0.3, 6], [10, -0.3, 6], [10, 0, 6], [0, 0, 6]], R.wallCap);
+  s += poly([[-0.3, 10, 0], [0, 10, 0], [0, 10, 6], [-0.3, 10, 6]], shade(R.wallLeft, -0.12));
+  s += poly([[10, -0.3, 0], [10, 0, 0], [10, 0, 6], [10, -0.3, 6]], shade(R.wallRight, -0.18));
+  s += poly([[0, 0, 0], [0, 10, 0], [0, 10, 0.35], [0, 0, 0.35]], "#FFFFFF");
+  s += poly([[0, 0, 0], [10, 0, 0], [10, 0, 0.35], [0, 0, 0.35]], "#FFFFFF");
+  s += `<g transform="${onFloor(0)}" stroke="${R.floorLine}" stroke-width="0.035">`;
+  for (let i = 1; i < 10; i++) s += `<line x1="${i}" y1="0" x2="${i}" y2="10"/>`;
+  return s + `</g>`;
+}
+
+// Window on the left wall, from y1 to y2 and height z1 to z2
+function windowArt(room, y1, y2, z1, z2, curtain) {
+  const u1 = -y2, u2 = -y1, v1 = -z2, v2 = -z1, w = u2 - u1, h = v2 - v1;
+  const mu = (u1 + u2) / 2, mv = (v1 + v2) / 2;
+  return `<g transform="${onLeftWall(0)}">
+    <defs><clipPath id="clip-${room}"><rect x="${u1}" y="${v1}" width="${w}" height="${h}"/></clipPath></defs>
+    <g clip-path="url(#clip-${room})">
+      <rect id="sky-${room}" x="${u1}" y="${v1}" width="${w}" height="${h}" fill="#BFE6FF"/>
+      <g id="stars-${room}" fill="#fff">
+        <circle cx="${u1 + w * .15}" cy="${v1 + h * .2}" r="0.04"/><circle cx="${u1 + w * .8}" cy="${v1 + h * .12}" r="0.05"/>
+        <circle cx="${u1 + w * .45}" cy="${v1 + h * .35}" r="0.03"/><circle cx="${u1 + w * .9}" cy="${v1 + h * .5}" r="0.04"/>
+      </g>
+      <circle id="sun-${room}" cx="${u1 + w * .7}" cy="${v1 + h * .3}" r="${Math.min(w, h) * .14}" fill="#FFE27A"/>
+      <path id="hill-${room}" d="M${u1} ${v2} Q${u1 + w * .25} ${v2 - h * .32} ${u1 + w * .5} ${v2 - h * .1} Q${u1 + w * .75} ${v2 - h * .38} ${u2} ${v2 - h * .05} L${u2} ${v2}Z" fill="#8FD3A8"/>
+    </g>
+    <rect x="${u1}" y="${v1}" width="${w}" height="${h}" fill="none" stroke="#fff" stroke-width="0.14"/>
+    <line x1="${mu}" y1="${v1}" x2="${mu}" y2="${v2}" stroke="#fff" stroke-width="0.09"/>
+    <line x1="${u1}" y1="${mv}" x2="${u2}" y2="${mv}" stroke="#fff" stroke-width="0.09"/>
+    <rect x="${u1 - 0.2}" y="${v2 - 0.02}" width="${w + 0.4}" height="0.16" fill="#fff"/>
+    <line x1="${u1 - 0.4}" y1="${v1 - 0.25}" x2="${u2 + 0.4}" y2="${v1 - 0.25}" stroke="${C.woodDark}" stroke-width="0.07"/>
+    <path class="sway" d="M${u1 - 0.4} ${v1 - 0.25} L${u1 + 0.3} ${v1 - 0.25} Q${u1 + 0.15} ${mv} ${u1 + 0.4} ${v2 - 0.3} L${u1 - 0.4} ${v2 - 0.3}Z" fill="${curtain}" opacity="0.92"/>
+    <path class="sway" style="animation-delay:-2.5s" d="M${u2 + 0.4} ${v1 - 0.25} L${u2 - 0.3} ${v1 - 0.25} Q${u2 - 0.15} ${mv} ${u2 - 0.4} ${v2 - 0.3} L${u2 + 0.4} ${v2 - 0.3}Z" fill="${curtain}" opacity="0.92"/>
   </g>`;
 }
 
+// Arched doorway drawn on a wall plane, from a to b along the wall
+function doorwayArt(transform, a, b, height, label) {
+  const r = (b - a) / 2, mid = (a + b) / 2;
+  return `<g transform="${transform}">
+    <path d="M${a} 0 V${-(height - r)} A${r} ${r} 0 0 1 ${b} ${-(height - r)} V0Z" fill="#8A4468"/>
+    <path d="M${a + 0.12} 0 V${-(height - r)} A${r - 0.12} ${r - 0.12} 0 0 1 ${b - 0.12} ${-(height - r)} V0Z" fill="#B76E92"/>
+    <rect x="${a + 0.12}" y="-0.5" width="${b - a - 0.24}" height="0.5" fill="#D6A08C"/>
+    <path d="M${a} 0 V${-(height - r)} A${r} ${r} 0 0 1 ${b} ${-(height - r)} V0" fill="none" stroke="#fff" stroke-width="0.12"/>
+    <rect x="${mid - label.length * 0.085 - 0.15}" y="${-height - 0.62}" width="${label.length * 0.17 + 0.3}" height="0.42" rx="0.1" fill="#fff"/>
+    <text x="${mid}" y="${-height - 0.31}" font-size="0.3" text-anchor="middle" class="hand" fill="${C.accent}">${label}</text>
+  </g>`;
+}
+
+// Night darkness + warm light layers
+function lighting(room, glows) {
+  const outline = pts([[-0.3, 10, 6], [-0.3, -0.3, 6], [10, -0.3, 6], [10, -0.3, -0.4], [10, 10, -0.4], [-0.3, 10, -0.4]]);
+  let s = `<defs><radialGradient id="warm-${room}"><stop offset="0" stop-color="#FFC56B" stop-opacity="0.75"/><stop offset="1" stop-color="#FFC56B" stop-opacity="0"/></radialGradient></defs>
+    <clipPath id="inroom-${room}"><polygon points="${outline}"/></clipPath>
+    <polygon id="dark-${room}" class="shadowfilm" points="${outline}" fill="#2B1B55" opacity="0"/>
+    <g id="light-${room}" class="lamplight" opacity="0" clip-path="url(#inroom-${room})">`;
+  glows.forEach(([x, y, r]) => { s += `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#warm-${room})"/>`; });
+  return s + `</g>`;
+}
+
 /* ===========================================================
-   BUILDING THE ROOM
-   Drawn from back to front, like a painter: things far away
-   first, so closer things can cover them.
+   ROOM 1: LIVING ROOM (drawn back to front, like a painter)
    =========================================================== */
-function buildRoom() {
-  const C = ROOM_COLORS;
-  let s = "";
+function buildLiving() {
+  const R = ROOMS.living;
+  let s = shell(R);
 
-  s += `<defs><clipPath id="windowClip"><rect x="-6.5" y="-4.8" width="3" height="2.4"/></clipPath></defs>`;
-
-  // ---- Floor slab and walls ----
-  s += box(-0.3, -0.3, -0.4, 10.3, 10.3, 0.4, C.floor);
-  s += poly([[0, 0, 0], [0, 10, 0], [0, 10, 6], [0, 0, 6]], C.wallLeft);
-  s += poly([[0, 0, 0], [10, 0, 0], [10, 0, 6], [0, 0, 6]], C.wallRight);
-  s += poly([[-0.3, -0.3, 6], [-0.3, 10, 6], [0, 10, 6], [0, 0, 6]], C.wallCap);
-  s += poly([[-0.3, -0.3, 6], [10, -0.3, 6], [10, 0, 6], [0, 0, 6]], C.wallCap);
-  s += poly([[-0.3, 10, 0], [0, 10, 0], [0, 10, 6], [-0.3, 10, 6]], shade(C.wallLeft, -0.12));
-  s += poly([[10, -0.3, 0], [10, 0, 0], [10, 0, 6], [10, -0.3, 6]], shade(C.wallRight, -0.18));
-  s += poly([[0, 0, 0], [0, 10, 0], [0, 10, 0.35], [0, 0, 0.35]], C.baseboard);
-  s += poly([[0, 0, 0], [10, 0, 0], [10, 0, 0.35], [0, 0, 0.35]], C.baseboard);
-
-  // Floorboards
-  s += `<g transform="${onFloor(0)}" stroke="${C.floorLine}" stroke-width="0.035">`;
-  for (let i = 1; i < 10; i++) s += `<line x1="${i}" y1="0" x2="${i}" y2="10"/>`;
-  s += `</g>`;
-
-  // ---- LEFT WALL: sticky note + window ----
+  // Left wall: sticky note + window
   s += spot("note", "Sticky note on the wall",
     `<g transform="${onLeftWall(0)}">
        <rect x="-2.65" y="-4.35" width="1.25" height="1.15" fill="#FFE08A" transform="rotate(-4 -2 -3.8)"/>
        <circle cx="-2" cy="-4.2" r="0.08" fill="${C.accent}"/>
        <text x="-2.02" y="-3.65" font-size="0.32" text-anchor="middle" class="hand" fill="#7a3b2e">for you</text>
        <path d="M-2.4 -3.45 Q-2 -3.55 -1.65 -3.45" stroke="#c98d6e" stroke-width="0.04" fill="none"/>
-     </g>`,
-    ...iso(0, 2, 3.8), 34, ...iso(0, 1.3, 4.6));
+     </g>`, iso(0, 2, 3.8), 34, iso(0, 1.3, 4.6));
+  s += spot("window", "Window", windowArt("living", 3.5, 6.5, 2.4, 4.8, R.curtain), iso(0, 5, 3.6), 70, iso(0, 3.2, 5.4));
 
-  s += spot("window", "Window",
-    `<g transform="${onLeftWall(0)}">
-       <g clip-path="url(#windowClip)">
-         <rect id="sky" x="-6.5" y="-4.8" width="3" height="2.4" fill="#BFE6FF"/>
-         <g id="stars" fill="#fff">
-           <circle cx="-6" cy="-4.4" r="0.04"/><circle cx="-4.2" cy="-4.5" r="0.05"/>
-           <circle cx="-5.3" cy="-3.9" r="0.03"/><circle cx="-3.9" cy="-3.7" r="0.04"/>
-         </g>
-         <circle id="sunmoon" cx="-4.4" cy="-4.1" r="0.32" fill="#FFE27A"/>
-         <path d="M-6.6 -2.4 Q-5.8 -3.1 -5 -2.6 Q-4.3 -3.2 -3.4 -2.5 L-3.4 -2.4Z" fill="#8FD3A8" id="hill"/>
-       </g>
-       <rect x="-6.5" y="-4.8" width="3" height="2.4" fill="none" stroke="#fff" stroke-width="0.14"/>
-       <line x1="-5" y1="-4.8" x2="-5" y2="-2.4" stroke="#fff" stroke-width="0.09"/>
-       <line x1="-6.5" y1="-3.6" x2="-3.5" y2="-3.6" stroke="#fff" stroke-width="0.09"/>
-       <rect x="-6.7" y="-2.42" width="3.4" height="0.16" fill="#fff"/>
-       <line x1="-6.9" y1="-5.05" x2="-3.1" y2="-5.05" stroke="${C.woodDark}" stroke-width="0.07"/>
-       <path d="M-6.9 -5.05 L-6.2 -5.05 Q-6.35 -3.8 -6.1 -2.7 L-6.9 -2.7Z" fill="${C.sofa}" opacity="0.9"/>
-       <path d="M-3.1 -5.05 L-3.8 -5.05 Q-3.65 -3.8 -3.9 -2.7 L-3.1 -2.7Z" fill="${C.sofa}" opacity="0.9"/>
-     </g>`,
-    ...iso(0, 5, 3.6), 70, ...iso(0, 3.2, 5.3));
-
-  // ---- RIGHT WALL: clock + photo frames ----
+  // Right wall: clock, doorway to the bedroom, photo frames
   let ticks = "";
   for (let i = 0; i < 12; i++) {
-    const a = i * Math.PI / 6;
-    ticks += `<line x1="${2.5 + Math.sin(a) * 0.58}" y1="${-4.3 - Math.cos(a) * 0.58}" x2="${2.5 + Math.sin(a) * 0.68}" y2="${-4.3 - Math.cos(a) * 0.68}" stroke="${C.accent}" stroke-width="0.05"/>`;
+    const a = i * Math.PI / 6, sn = Math.sin(a), cs = Math.cos(a);
+    ticks += `<line x1="${2.5 + sn * .58}" y1="${-4.3 - cs * .58}" x2="${2.5 + sn * .68}" y2="${-4.3 - cs * .68}" stroke="${C.accent}" stroke-width="0.05"/>`;
   }
   s += spot("clock", "Wall clock",
     `<g transform="${onRightWall(0)}">
-       <circle cx="2.5" cy="-4.3" r="0.8" fill="#fff" stroke="${C.accent}" stroke-width="0.13"/>
-       ${ticks}
-       <line id="hourHand" x1="2.5" y1="-4.3" x2="2.5" y2="-4.68" stroke="#6B1F3A" stroke-width="0.08" stroke-linecap="round"/>
-       <line id="minHand"  x1="2.5" y1="-4.3" x2="2.5" y2="-4.86" stroke="#6B1F3A" stroke-width="0.05" stroke-linecap="round"/>
-       <line id="secHand"  x1="2.5" y1="-4.3" x2="2.5" y2="-4.9" stroke="${C.accent}" stroke-width="0.025"/>
+       <circle cx="2.5" cy="-4.3" r="0.8" fill="#fff" stroke="${C.accent}" stroke-width="0.13"/>${ticks}
+       <line class="hand-h" x1="2.5" y1="-4.3" x2="2.5" y2="-4.68" stroke="#6B1F3A" stroke-width="0.08" stroke-linecap="round"/>
+       <line class="hand-m" x1="2.5" y1="-4.3" x2="2.5" y2="-4.86" stroke="#6B1F3A" stroke-width="0.05" stroke-linecap="round"/>
+       <line class="hand-s" x1="2.5" y1="-4.3" x2="2.5" y2="-4.9" stroke="${C.accent}" stroke-width="0.025"/>
        <circle cx="2.5" cy="-4.3" r="0.06" fill="${C.accent}"/>
-     </g>`,
-    ...iso(2.5, 0, 4.3), 40, ...iso(3.4, 0, 5.3));
+     </g>`, iso(2.5, 0, 4.3), 40, iso(3.3, 0, 5.3));
+
+  s += navSpot("bedroom", "Go to the bedroom", doorwayArt(onRightWall(0), 3.6, 4.75, 3.9, "bedroom"), iso(4.2, 0, 2), 50);
 
   s += spot("photos", "Photo frames",
     `<g transform="${onRightWall(0)}">
-       <rect x="4.8" y="-5.1" width="1.2" height="1.4" fill="#fff" stroke="${C.woodDark}" stroke-width="0.1"/>
-       <rect x="4.95" y="-4.95" width="0.9" height="1.1" fill="#FFD1DF"/>
-       ${heart(5.4, -4.45, 0.28, C.accent)}
-       <rect x="6.3" y="-5.4" width="1.5" height="1.15" fill="#fff" stroke="${C.woodDark}" stroke-width="0.1"/>
-       <rect x="6.45" y="-5.25" width="1.2" height="0.85" fill="#CDEBFF"/>
-       <path d="M6.45 -4.4 L6.9 -4.9 L7.2 -4.6 L7.4 -4.8 L7.65 -4.4Z" fill="#8FD3A8"/>
-       <circle cx="7.35" cy="-5.05" r="0.1" fill="#FFE27A"/>
-       <rect x="8.1" y="-4.9" width="1.1" height="1.25" fill="#fff" stroke="${C.woodDark}" stroke-width="0.1"/>
-       <rect x="8.25" y="-4.75" width="0.8" height="0.95" fill="#FFF0C9"/>
-       ${heart(8.5, -4.3, 0.15, C.accent)}${heart(8.8, -4.3, 0.15, C.accent)}
-     </g>`,
-    ...iso(6.8, 0, 4.4), 75, ...iso(9.4, 0, 5.4));
+       <rect x="5.0" y="-5.1" width="1.2" height="1.4" fill="#fff" stroke="${C.woodDark}" stroke-width="0.1"/>
+       <rect x="5.15" y="-4.95" width="0.9" height="1.1" fill="#FFD1DF"/>${heart(5.6, -4.45, 0.28, C.accent)}
+       <rect x="6.45" y="-5.4" width="1.5" height="1.15" fill="#fff" stroke="${C.woodDark}" stroke-width="0.1"/>
+       <rect x="6.6" y="-5.25" width="1.2" height="0.85" fill="#CDEBFF"/>
+       <path d="M6.6 -4.4 L7.05 -4.9 L7.35 -4.6 L7.55 -4.8 L7.8 -4.4Z" fill="#8FD3A8"/><circle cx="7.5" cy="-5.05" r="0.1" fill="#FFE27A"/>
+       <rect x="8.2" y="-4.9" width="1.1" height="1.25" fill="#fff" stroke="${C.woodDark}" stroke-width="0.1"/>
+       <rect x="8.35" y="-4.75" width="0.8" height="0.95" fill="#FFF0C9"/>${heart(8.6, -4.3, 0.15, C.accent)}${heart(8.9, -4.3, 0.15, C.accent)}
+     </g>`, iso(7, 0, 4.4), 72, iso(9.5, 0, 5.4));
 
-  // ---- Rug ----
+  // Rug
   s += `<g transform="${onFloor(0)}">
-          <ellipse cx="5.3" cy="6.2" rx="3.3" ry="2.6" fill="${C.rug}"/>
-          <ellipse cx="5.3" cy="6.2" rx="2.9" ry="2.2" fill="none" stroke="${C.rugLine}" stroke-width="0.07" stroke-dasharray="0.25 0.18"/>
-        </g>`;
+    <ellipse cx="5.3" cy="6.2" rx="3.3" ry="2.6" fill="${C.rug}"/>
+    <ellipse cx="5.3" cy="6.2" rx="2.9" ry="2.2" fill="none" stroke="${C.rugLine}" stroke-width="0.07" stroke-dasharray="0.25 0.18"/>
+  </g>`;
 
-  // ---- Plant in the corner (just decoration) ----
+  // Plant (decoration)
   s += box(0.3, 0.3, 0, 1, 1, 0.9, C.pot);
   {
     const [px, py] = iso(0.8, 0.8, 0.9);
-    s += `<ellipse cx="${px - 14}" cy="${py - 28}" rx="16" ry="26" fill="${C.leafDark}" transform="rotate(-25 ${px - 14} ${py - 28})"/>
-          <ellipse cx="${px + 14}" cy="${py - 30}" rx="15" ry="27" fill="${C.leafDark}" transform="rotate(25 ${px + 14} ${py - 30})"/>
-          <ellipse cx="${px}" cy="${py - 40}" rx="15" ry="32" fill="${C.leaf}"/>`;
+    s += `<g class="sway" style="transform-origin:50% 100%">
+      <ellipse cx="${px - 14}" cy="${py - 28}" rx="16" ry="26" fill="${C.leafDark}" transform="rotate(-25 ${px - 14} ${py - 28})"/>
+      <ellipse cx="${px + 14}" cy="${py - 30}" rx="15" ry="27" fill="${C.leafDark}" transform="rotate(25 ${px + 14} ${py - 30})"/>
+      <ellipse cx="${px}" cy="${py - 40}" rx="15" ry="32" fill="${C.leaf}"/></g>`;
   }
 
-  // ---- Cabinet with the jar of hearts and the radio ----
+  // Cabinet, jar of hearts, radio
   s += box(6, 0, 0, 3.4, 1.3, 2, C.cabinet);
   s += `<g transform="${onRightWall(1.3)}" fill="none" stroke="${shade(C.cabinet, -0.2)}" stroke-width="0.05">
-          <rect x="6.25" y="-1.65" width="1.35" height="1.2" rx="0.08"/>
-          <rect x="7.8" y="-1.65" width="1.35" height="1.2" rx="0.08"/>
-          <circle cx="7.45" cy="-1.05" r="0.06" fill="#fff"/><circle cx="7.95" cy="-1.05" r="0.06" fill="#fff"/>
-        </g>`;
-
+    <rect x="6.25" y="-1.65" width="1.35" height="1.2" rx="0.08"/><rect x="7.8" y="-1.65" width="1.35" height="1.2" rx="0.08"/>
+    <circle cx="7.45" cy="-1.05" r="0.06" fill="#fff"/><circle cx="7.95" cy="-1.05" r="0.06" fill="#fff"/></g>`;
   {
     const [jx, jy] = iso(7, 0.65, 2);
     s += spot("jar", "Jar of hearts",
       `<ellipse cx="${jx}" cy="${jy}" rx="20" ry="7" fill="rgba(0,0,0,0.08)"/>
        <path d="M${jx - 18} ${jy - 46} h36 v40 q0 8 -8 8 h-20 q-8 0 -8 -8Z" fill="rgba(255,255,255,0.6)" stroke="#fff" stroke-width="2"/>
-       ${heart(jx - 8, jy - 14, 7, "#E8638F")}${heart(jx + 7, jy - 18, 6, "#FF8FB3")}
-       ${heart(jx - 3, jy - 28, 6, "#C73B6E")}${heart(jx + 9, jy - 33, 5, "#E8638F")}${heart(jx - 10, jy - 38, 5, "#FF8FB3")}
+       ${heart(jx - 8, jy - 14, 7, "#E8638F")}${heart(jx + 7, jy - 18, 6, "#FF8FB3")}${heart(jx - 3, jy - 28, 6, "#C73B6E")}
+       ${heart(jx + 9, jy - 33, 5, "#E8638F")}${heart(jx - 10, jy - 38, 5, "#FF8FB3")}
        <rect x="${jx - 20}" y="${jy - 54}" width="40" height="9" rx="3" fill="${C.accent}"/>`,
-      jx, jy - 26, 34, jx + 26, jy - 58);
+      [jx, jy - 26], 34, [jx + 26, jy - 58]);
   }
-
   {
     const [ax, ay] = iso(8.95, 0.55, 2.6);
     s += spot("radio", "Little radio",
       `${box(8.2, 0.3, 2, 1, 0.7, 0.6, C.radio)}
-       <g transform="${onRightWall(1.0)}">
-         <circle cx="8.5" cy="-2.3" r="0.18" fill="${shade(C.radio, -0.3)}"/>
-         <rect x="8.8" y="-2.45" width="0.3" height="0.1" fill="#fff"/>
-       </g>
+       <g transform="${onRightWall(1.0)}"><circle cx="8.5" cy="-2.3" r="0.18" fill="${shade(C.radio, -0.3)}"/><rect x="8.8" y="-2.45" width="0.3" height="0.1" fill="#fff"/></g>
        <line x1="${ax}" y1="${ay}" x2="${ax + 14}" y2="${ay - 34}" stroke="#6B1F3A" stroke-width="2"/>
        <circle cx="${ax + 14}" cy="${ay - 34}" r="3" fill="${C.accent}"/>`,
-      ...iso(8.7, 0.65, 2.4), 32, ...iso(9.6, 0.6, 3.4));
+      iso(8.7, 0.65, 2.4), 32, iso(9.6, 0.6, 3.4));
   }
 
-  // ---- Sofa against the left wall ----
-  {
-    const [sx, sy] = iso(1.3, 7.5, 0);
-    s += `<ellipse cx="${sx}" cy="${sy + 8}" rx="110" ry="40" fill="rgba(0,0,0,0.06)"/>`;
-  }
+  // Sofa
+  { const [sx, sy] = iso(1.3, 7.5, 0); s += `<ellipse cx="${sx}" cy="${sy + 8}" rx="110" ry="40" fill="rgba(0,0,0,0.06)"/>`; }
   s += box(0, 5.4, 0, 0.6, 4.2, 2.3, C.sofa);
   s += box(0.6, 5.4, 0, 1.6, 0.55, 1.5, C.sofa);
   s += box(0.6, 5.95, 0, 1.6, 3.1, 1.0, C.sofaSeat);
@@ -534,71 +560,196 @@ function buildRoom() {
   s += box(0.6, 7.7, 1.0, 0.45, 1.1, 0.9, C.cushion);
   s += box(0.6, 9.05, 0, 1.6, 0.55, 1.5, C.sofa);
 
-  // ---- Coffee table with the letters ----
+  // Coffee table with letters and a steaming mug
+  { const [tx, ty] = iso(5.2, 5.9, 0); s += `<ellipse cx="${tx}" cy="${ty}" rx="50" ry="18" fill="rgba(0,0,0,0.07)"/>`; }
   {
-    const [tx, ty] = iso(5.2, 5.9, 0);
-    s += `<ellipse cx="${tx}" cy="${ty}" rx="50" ry="18" fill="rgba(0,0,0,0.07)"/>`;
+    const [mx, my] = iso(5.95, 5.15, 1.2);
+    s += spot("letters", "Letters on the table",
+      `${box(5, 5.7, 0, 0.4, 0.4, 1.0, C.woodDark)}${box(4.1, 4.9, 1.0, 2.2, 2.0, 0.2, C.wood)}
+       ${box(4.5, 5.2, 1.2, 1.2, 0.8, 0.06, "#FFFFFF")}${box(4.75, 5.5, 1.26, 1.2, 0.8, 0.06, "#FFF4E0")}${box(4.4, 5.85, 1.32, 1.2, 0.8, 0.06, "#FFFFFF")}
+       <g transform="${onFloor(1.38)}">
+         <polyline points="4.4,5.85 5.0,6.25 5.6,5.85" fill="none" stroke="#E7C9B5" stroke-width="0.04"/>
+         <circle cx="5.0" cy="6.25" r="0.13" fill="${C.accent}"/>
+       </g>
+       <path d="M${mx - 7} ${my - 14} v11 q0 4 4 4 h6 q4 0 4 -4 v-11Z" fill="#fff"/>
+       <path d="M${mx + 7} ${my - 11} q6 0 5 5 q-1 4 -5 3" fill="none" stroke="#fff" stroke-width="2"/>
+       <ellipse cx="${mx}" cy="${my - 14}" rx="7" ry="2.5" fill="#B9775B"/>
+       <path class="steam" d="M${mx - 2} ${my - 18} q-4 -5 0 -9 q4 -4 0 -9" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+       <path class="steam" style="animation-delay:-1.5s" d="M${mx + 3} ${my - 18} q-4 -5 0 -9 q4 -4 0 -9" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>`,
+      iso(5.2, 5.9, 1.2), 52, iso(6.3, 4.9, 2.2));
   }
-  s += spot("letters", "Letters on the table",
-    `${box(5, 5.7, 0, 0.4, 0.4, 1.0, C.woodDark)}
-     ${box(4.1, 4.9, 1.0, 2.2, 2.0, 0.2, C.wood)}
-     ${box(4.5, 5.2, 1.2, 1.2, 0.8, 0.06, "#FFFFFF")}
-     ${box(4.75, 5.5, 1.26, 1.2, 0.8, 0.06, "#FFF4E0")}
-     ${box(4.4, 5.85, 1.32, 1.2, 0.8, 0.06, "#FFFFFF")}
-     <g transform="${onFloor(1.38)}">
-       <polyline points="4.4,5.85 5.0,6.25 5.6,5.85" fill="none" stroke="#E7C9B5" stroke-width="0.04"/>
-       <circle cx="5.0" cy="6.25" r="0.13" fill="${C.accent}"/>
-     </g>`,
-    ...iso(5.2, 5.9, 1.2), 52, ...iso(6.3, 4.9, 2.2));
 
-  // ---- Sleeping cat on the rug ----
+  // Sleeping cat (it breathes!)
   {
     const [cx, cy] = iso(7.4, 7.6, 0);
     s += spot("cat", "Sleeping cat",
       `<ellipse cx="${cx}" cy="${cy + 2}" rx="38" ry="10" fill="rgba(0,0,0,0.08)"/>
        <path d="M${cx + 30} ${cy - 4} q22 4 6 16 q-30 8 -58 -4" fill="none" stroke="${C.cat}" stroke-width="7" stroke-linecap="round"/>
-       <ellipse cx="${cx}" cy="${cy - 12}" rx="32" ry="17" fill="${C.cat}"/>
-       <ellipse cx="${cx - 2}" cy="${cy - 6}" rx="20" ry="8" fill="${C.catLight}"/>
+       <g class="breathe">
+         <ellipse cx="${cx}" cy="${cy - 12}" rx="32" ry="17" fill="${C.cat}"/>
+         <ellipse cx="${cx - 2}" cy="${cy - 6}" rx="20" ry="8" fill="${C.catLight}"/>
+       </g>
        <circle cx="${cx - 28}" cy="${cy - 14}" r="13" fill="${C.cat}"/>
        <path d="M${cx - 38} ${cy - 22} l2 -12 l8 8Z M${cx - 24} ${cy - 25} l6 -10 l4 11Z" fill="${C.cat}"/>
        <path d="M${cx - 34} ${cy - 14} q3 2 6 0 M${cx - 25} ${cy - 14} q3 2 6 0" stroke="#4a3b48" stroke-width="1.5" fill="none"/>
-       <text x="${cx - 12}" y="${cy - 40}" font-size="16" class="hand" fill="${C.accent}">z z z</text>`,
-      cx - 4, cy - 14, 42, cx + 34, cy - 40);
+       <text class="zzz" x="${cx - 14}" y="${cy - 38}" font-size="16" fill="${C.accent}">z</text>
+       <text class="zzz" style="animation-delay:-1s" x="${cx - 4}" y="${cy - 46}" font-size="13" fill="${C.accent}">z</text>`,
+      [cx - 4, cy - 14], 42, [cx + 34, cy - 40]);
   }
 
-  document.getElementById("room").innerHTML = s;
+  // Hanging lamp from the ceiling (glows at night)
+  const [lx, ly] = iso(6.5, 4.5, 4.4);
+  s += `<defs><linearGradient id="cord" gradientUnits="userSpaceOnUse" x1="0" y1="${ly - 110}" x2="0" y2="${ly - 16}">
+          <stop offset="0" stop-color="#6B1F3A" stop-opacity="0"/><stop offset="1" stop-color="#6B1F3A"/></linearGradient></defs>
+        <line x1="${lx}" y1="${ly - 110}" x2="${lx}" y2="${ly - 16}" stroke="url(#cord)" stroke-width="1.5"/>
+        <path d="M${lx - 18} ${ly} L${lx + 18} ${ly} L${lx + 9} ${ly - 17} L${lx - 9} ${ly - 17}Z" fill="${C.accent}"/>
+        <ellipse id="bulb-living" cx="${lx}" cy="${ly + 1}" rx="8" ry="3" fill="#fff"/>`;
+
+  s += lighting("living", [[lx, ly + 90, 280]]);
+  document.getElementById("living").innerHTML = s;
 }
 
 /* ===========================================================
-   LIVE DETAILS: the clock ticks and the window follows
-   the real time of day
+   ROOM 2: BEDROOM
+   =========================================================== */
+function buildBedroom() {
+  const R = ROOMS.bedroom;
+  let s = shell(R);
+
+  // Left wall: window, mirror, doorway back
+  s += windowArt("bedroom", 1.8, 4.4, 2.6, 4.8, R.curtain);
+  s += spot("mirror", "Mirror",
+    `<g transform="${onLeftWall(0)}">
+       <defs><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#CFE8F7"/></linearGradient></defs>
+       <ellipse cx="-6" cy="-2.75" rx="0.62" ry="1.65" fill="url(#glass)" stroke="#E8B04B" stroke-width="0.13"/>
+       <path d="M-6.25 -3.7 L-5.85 -4.1 M-6.3 -3.3 L-5.7 -3.9" stroke="#fff" stroke-width="0.07" stroke-linecap="round"/>
+     </g>`, iso(0, 6, 2.75), 45, iso(0, 5.2, 4.5));
+  s += navSpot("living", "Go back to the living room", doorwayArt(onLeftWall(0), -9.35, -8.0, 3.9, "living room"), iso(0, 8.7, 2), 50);
+
+  // Right wall: fairy lights above the bed
+  let bulbs = "";
+  for (let i = 0; i <= 10; i++) {
+    const t = i / 10, x = 2.6 + 4.6 * t, v = -5.0 + 1.6 * t * (1 - t) * 1.2;
+    bulbs += `<circle class="bulb" style="animation-delay:${(-i * 0.37).toFixed(2)}s" cx="${x}" cy="${v + 0.12}" r="0.08" fill="${i % 2 ? "#FFD27A" : "#FF9EC4"}"/>`;
+  }
+
+  // Rug and slippers
+  s += `<g transform="${onFloor(0)}">
+    <ellipse cx="5.2" cy="7" rx="2.6" ry="2.1" fill="#FFF3FA"/>
+    <ellipse cx="5.2" cy="7" rx="2.25" ry="1.75" fill="none" stroke="#D9A6D6" stroke-width="0.07" stroke-dasharray="0.25 0.18"/>
+    <ellipse cx="6.6" cy="7.6" rx="0.42" ry="0.2" fill="#FF9EC4"/><ellipse cx="6.75" cy="8.05" rx="0.42" ry="0.2" fill="#FF9EC4"/>
+  </g>`;
+
+  // Bookshelf with the diary
+  {
+    let books = "";
+    const colors = ["#8FC9E8", "#FFD27A", "#B98AD8", "#9ED8C9", "#FF9EC4", "#F1C4A6"];
+    [-0.1, -1.2, -2.3, -3.4].forEach((base, row) => {
+      let x = 8.72;
+      for (let i = 0; i < 6; i++) {
+        const w = 0.13 + ((i + row) % 3) * 0.03, h = 0.55 + ((i * 2 + row) % 3) * 0.12;
+        books += `<rect x="${x.toFixed(2)}" y="${(base - h).toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="${colors[(i + row) % 6]}"/>`;
+        x += w + 0.03;
+      }
+    });
+    s += spot("diary", "Bookshelf with our diary",
+      `${box(8.55, 0, 0, 1.4, 1.0, 4.4, C.shelf)}
+       <g transform="${onRightWall(1.0)}">
+         <rect x="8.65" y="-4.3" width="1.2" height="4.2" fill="${shade(C.shelf, -0.25)}"/>
+         ${books}
+         <g stroke="${shade(C.shelf, 0.1)}" stroke-width="0.09"><line x1="8.6" y1="-1.1" x2="9.9" y2="-1.1"/><line x1="8.6" y1="-2.2" x2="9.9" y2="-2.2"/><line x1="8.6" y1="-3.3" x2="9.9" y2="-3.3"/></g>
+       </g>
+       ${box(8.7, 0.6, 3.3, 0.75, 0.55, 0.16, C.accent)}
+       ${(() => { const [hx, hy] = iso(9.1, 0.9, 3.46); return heart(hx, hy - 1, 4, "#fff"); })()}`,
+      iso(9.25, 0.5, 2.4), 60, iso(10.2, 0.4, 4.9));
+  }
+
+  // Nightstand + lamp (tap to switch it on and off)
+  s += box(7, 0.1, 0, 1.3, 1.2, 1.4, C.wood);
+  s += `<g transform="${onRightWall(1.3)}"><rect x="7.15" y="-1.1" width="1" height="0.45" rx="0.06" fill="none" stroke="${C.woodDark}" stroke-width="0.05"/><circle cx="7.65" cy="-0.87" r="0.05" fill="${C.woodDark}"/></g>`;
+  const [lx, ly] = iso(7.65, 0.7, 1.4);
+  s += spot("lamp", "Bedside lamp",
+    `<ellipse cx="${lx}" cy="${ly}" rx="10" ry="4" fill="${C.woodDark}"/>
+     <line x1="${lx}" y1="${ly}" x2="${lx}" y2="${ly - 26}" stroke="${C.woodDark}" stroke-width="3"/>
+     <path id="shade-bedroom" d="M${lx - 17} ${ly - 24} L${lx + 17} ${ly - 24} L${lx + 10} ${ly - 46} L${lx - 10} ${ly - 46}Z" fill="#FFE7A8"/>`,
+    [lx, ly - 24], 30, [lx + 24, ly - 52]);
+
+  // Bed
+  s += spot("bed", "Bed",
+    `${box(3, 0, 0, 3.6, 0.35, 2.6, C.bedFrame)}
+     ${box(3.1, 0.35, 0, 3.4, 4.4, 0.7, C.bedFrame)}
+     ${box(3.15, 0.4, 0.7, 3.3, 4.3, 0.35, C.sheet)}
+     ${box(3.4, 0.55, 1.05, 1.3, 0.9, 0.3, C.sheet)}
+     ${box(4.95, 0.55, 1.05, 1.3, 0.9, 0.3, C.sheet)}
+     ${box(3.05, 1.8, 1.05, 3.5, 3.0, 0.12, C.blanket)}
+     <g transform="${onFloor(1.17)}">${heart(4.8, 3.3, 0.45, "#FFD1DF")}</g>`,
+    iso(4.8, 2.6, 1.1), 85, iso(3.2, 4.4, 2.4));
+
+  // Teddy bear on the bed
+  {
+    const [bx, by] = iso(5.7, 1.5, 1.35);
+    s += spot("teddy", "Teddy bear",
+      `<circle cx="${bx - 10}" cy="${by - 34}" r="6" fill="${C.bear}"/><circle cx="${bx + 10}" cy="${by - 34}" r="6" fill="${C.bear}"/>
+       <ellipse class="breathe" cx="${bx}" cy="${by - 8}" rx="15" ry="14" fill="${C.bear}"/>
+       <circle cx="${bx}" cy="${by - 27}" r="12" fill="${C.bear}"/>
+       <ellipse cx="${bx}" cy="${by - 23}" rx="5" ry="4" fill="#F3D9C4"/>
+       <circle cx="${bx - 4}" cy="${by - 29}" r="1.6" fill="#4a3b48"/><circle cx="${bx + 4}" cy="${by - 29}" r="1.6" fill="#4a3b48"/>
+       ${heart(bx, by - 8, 5, C.accent)}`,
+      [bx, by - 18], 26, [bx + 22, by - 44]);
+  }
+
+  s += lighting("bedroom", [[lx, ly - 30, 240]]);
+  // Fairy lights go on top of the darkness so they still glow when the lamp is off
+  s += `<g transform="${onRightWall(0)}"><path d="M2.6 -5 Q4.9 -4.04 7.2 -5" fill="none" stroke="#7a4a5e" stroke-width="0.03"/>${bulbs}</g>`;
+  document.getElementById("bedroom").innerHTML = s;
+}
+
+/* ===========================================================
+   LIGHTING + LIVE DETAILS
    =========================================================== */
 const start = new Date(CONFIG.startYear, CONFIG.startMonth - 1, CONFIG.startDay);
 const MS_SECOND = 1000, MS_MINUTE = 60000, MS_HOUR = 3600000, MS_DAY = 86400000;
+let bedroomLampOn = true;
 
-function updateClockAndWindow() {
-  const now = new Date();
-  const h = now.getHours(), m = now.getMinutes(), sec = now.getSeconds();
-  const turn = (id, deg) => {
-    const el = document.getElementById(id);
-    if (el) el.setAttribute("transform", `rotate(${deg} 2.5 -4.3)`);
-  };
-  turn("hourHand", ((h % 12) + m / 60) * 30);
-  turn("minHand", (m + sec / 60) * 6);
-  turn("secHand", sec * 6);
+function timeOfDay() {
+  const h = new Date().getHours();
+  return h >= 19 || h < 6 ? "night" : h >= 17 ? "sunset" : "day";
+}
 
-  const sky = document.getElementById("sky");
-  if (!sky) return;
-  const night = h >= 19 || h < 6, sunset = h >= 17 && h < 19;
-  sky.setAttribute("fill", night ? "#2E2A5C" : sunset ? "#FFB38A" : "#BFE6FF");
-  document.getElementById("sunmoon").setAttribute("fill", night ? "#FFF6D5" : sunset ? "#FF7F6B" : "#FFE27A");
-  document.getElementById("stars").setAttribute("opacity", night ? 1 : 0);
-  document.getElementById("hill").setAttribute("fill", night ? "#3F5F59" : "#8FD3A8");
+function updateLighting() {
+  const t = timeOfDay(), night = t === "night";
+  ["living", "bedroom"].forEach(room => {
+    const sky = document.getElementById("sky-" + room);
+    if (!sky) return;
+    sky.setAttribute("fill", night ? "#2E2A5C" : t === "sunset" ? "#FFB38A" : "#BFE6FF");
+    document.getElementById("sun-" + room).setAttribute("fill", night ? "#FFF6D5" : t === "sunset" ? "#FF7F6B" : "#FFE27A");
+    document.getElementById("stars-" + room).setAttribute("opacity", night ? 1 : 0);
+    document.getElementById("hill-" + room).setAttribute("fill", night ? "#3F5F59" : "#8FD3A8");
+  });
+
+  // Living room: the hanging lamp turns on by itself at night
+  document.getElementById("dark-living").setAttribute("opacity", night ? 0.4 : t === "sunset" ? 0.12 : 0);
+  document.getElementById("light-living").setAttribute("opacity", night ? 1 : 0);
+  document.getElementById("bulb-living").setAttribute("fill", night ? "#FFE7A8" : "#fff");
+
+  // Bedroom: the lamp is controlled by her
+  const dark = bedroomLampOn ? (night ? 0.25 : 0) : (night ? 0.6 : 0.35);
+  document.getElementById("dark-bedroom").setAttribute("opacity", dark);
+  document.getElementById("light-bedroom").setAttribute("opacity", bedroomLampOn ? 1 : 0);
+  document.getElementById("shade-bedroom").setAttribute("fill", bedroomLampOn ? "#FFE7A8" : "#CDB9C8");
+}
+
+function updateClock() {
+  const now = new Date(), h = now.getHours(), m = now.getMinutes(), sec = now.getSeconds();
+  const turn = (cls, deg) => document.querySelectorAll("." + cls).forEach(el => el.setAttribute("transform", `rotate(${deg} 2.5 -4.3)`));
+  turn("hand-h", ((h % 12) + m / 60) * 30);
+  turn("hand-m", (m + sec / 60) * 6);
+  turn("hand-s", sec * 6);
 }
 
 function updateCounter() {
   const diff = Math.max(0, Date.now() - start.getTime());
-  const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   set("pDays", Math.floor(diff / MS_DAY).toLocaleString());
   set("pHours", Math.floor((diff % MS_DAY) / MS_HOUR));
   set("pMinutes", Math.floor((diff % MS_HOUR) / MS_MINUTE));
@@ -606,181 +757,289 @@ function updateCounter() {
 }
 
 /* ===========================================================
-   JAR OF HEARTS
-   Like drawing cards from a shuffled deck: no repeats until
-   she has seen every reason, then the deck is shuffled again.
+   SOUND
+   No audio files needed: these sounds are made with code,
+   like a tiny synthesizer. Each one is a recipe of tones
+   and noise that fade in and out.
    =========================================================== */
-let deck = [], drawn = 0;
-function shuffle(list) {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+let actx = null, sfxGain = null, musicGain = null;
+let soundsOn = true, musicOn = true, musicTimer = null, musicAudio = null;
+
+function audio() {
+  if (!actx) {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    sfxGain = actx.createGain(); sfxGain.connect(actx.destination);
+    musicGain = actx.createGain(); musicGain.gain.value = 0.6; musicGain.connect(actx.destination);
   }
-  return a;
+  if (actx.state === "suspended") actx.resume();
+  return actx;
 }
-function nextReason() {
-  if (deck.length === 0) deck = shuffle(CONFIG.reasons);
-  drawn++;
-  return deck.pop();
+function tone(freq, when, dur, vol, type = "sine", out = sfxGain) {
+  const a = audio(), o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(vol, when + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.connect(g).connect(out);
+  o.start(when); o.stop(when + dur + 0.05);
+}
+function noise(dur) {
+  const a = audio(), buf = a.createBuffer(1, a.sampleRate * dur, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = a.createBufferSource(); src.buffer = buf;
+  return src;
+}
+
+const SFX = {
+  knock() { const t = audio().currentTime; tone(150, t, 0.12, 0.5, "triangle"); tone(150, t + 0.22, 0.12, 0.5, "triangle"); },
+  chime() { const t = audio().currentTime; tone(988, t, 0.5, 0.07); tone(1319, t + 0.09, 0.6, 0.05); },
+  click() { tone(1600, audio().currentTime, 0.05, 0.06, "square"); },
+  steps() { const t = audio().currentTime; tone(95, t, 0.1, 0.35, "triangle"); tone(85, t + 0.25, 0.1, 0.3, "triangle"); },
+  rustle() {
+    const a = audio(), t = a.currentTime, src = noise(0.6), f = a.createBiquadFilter(), g = a.createGain();
+    f.type = "bandpass"; f.frequency.value = 2800; f.Q.value = 0.7;
+    g.gain.setValueAtTime(0.0001, t);
+    [0, 0.15, 0.3].forEach(o => { g.gain.exponentialRampToValueAtTime(0.25, t + o + 0.03); g.gain.exponentialRampToValueAtTime(0.01, t + o + 0.12); });
+    src.connect(f).connect(g).connect(sfxGain); src.start(t);
+  },
+  purr() {
+    const a = audio(), t = a.currentTime, src = noise(1.8), lp = a.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = 220;
+    const am = a.createGain(); am.gain.value = 0.5;
+    const lfo = a.createOscillator(), depth = a.createGain();
+    lfo.frequency.value = 24; depth.gain.value = 0.5;
+    lfo.connect(depth).connect(am.gain);
+    const env = a.createGain();
+    env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(0.9, t + 0.3);
+    env.gain.setValueAtTime(0.9, t + 1.3); env.gain.exponentialRampToValueAtTime(0.0001, t + 1.75);
+    src.connect(lp).connect(am).connect(env).connect(sfxGain);
+    src.start(t); lfo.start(t); lfo.stop(t + 1.8);
+  }
+};
+function play(name) { if (soundsOn) SFX[name](); }
+
+// Built-in music box tune: a slow, gentle loop over four chords
+const CHORDS = [[60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67]];
+const PATTERN = [0, 1, 2, 3, 2, 1, 2, 3];
+let musicStep = 0, nextNote = 0;
+const midi = m => 440 * Math.pow(2, (m - 69) / 12);
+
+function scheduleMusic() {
+  const a = audio();
+  while (nextNote < a.currentTime + 0.3) {
+    const chord = CHORDS[Math.floor(musicStep / 8) % 4];
+    const note = chord[PATTERN[musicStep % 8]] + 12;
+    tone(midi(note), nextNote, 1.4, 0.05, "sine", musicGain);
+    tone(midi(note + 12), nextNote, 0.6, 0.012, "triangle", musicGain);
+    if (musicStep % 8 === 0) tone(midi(chord[0] - 12), nextNote, 3, 0.04, "sine", musicGain);
+    nextNote += 0.42;
+    musicStep++;
+  }
+}
+function setMusic(on) {
+  musicOn = on;
+  document.getElementById("musicBtn").setAttribute("aria-pressed", on);
+  if (CONFIG.musicFile) {
+    if (!musicAudio) { musicAudio = new Audio(CONFIG.musicFile); musicAudio.loop = true; musicAudio.volume = 0.4; }
+    on ? musicAudio.play().catch(() => {}) : musicAudio.pause();
+    return;
+  }
+  clearInterval(musicTimer);
+  if (on) { nextNote = audio().currentTime + 0.1; musicTimer = setInterval(scheduleMusic, 100); }
 }
 
 /* ===========================================================
-   THE POP-UP CARDS
-   Each object in the room has its own card.
+   JAR OF HEARTS: a shuffled deck, no repeats
+   =========================================================== */
+let deck = [], drawn = 0, hugs = 0, photoIndex = 0;
+function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function nextReason() { if (!deck.length) deck = shuffle(CONFIG.reasons); drawn++; return deck.pop(); }
+
+/* ===========================================================
+   POP-UP CARDS (one recipe per object)
    =========================================================== */
 const panel = document.getElementById("panel");
 const body = document.getElementById("panelBody");
-const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-function parseDate(text) {
-  const [y, m, d] = text.split("-").map(Number);
-  return new Date(y, m - 1, d);
-}
+const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const parseDate = t => { const [y, m, d] = t.split("-").map(Number); return new Date(y, m - 1, d); };
+const pick = list => list[Math.floor(Math.random() * list.length)];
 
 const PANELS = {
   clock() {
-    body.innerHTML = `
-      <h2>Our time together</h2>
-      <p>We’ve been together for</p>
+    body.innerHTML = `<h2>Our time together</h2><p>We’ve been together for</p>
       <p class="days" id="pDays">0</p><p>days</p>
-      <div class="clock-row">
-        <div><b id="pHours">0</b><small>hours</small></div>
-        <div><b id="pMinutes">0</b><small>minutes</small></div>
-        <div><b id="pSeconds">0</b><small>seconds</small></div>
-      </div>
+      <div class="clock-row"><div><b id="pHours">0</b><small>hours</small></div><div><b id="pMinutes">0</b><small>minutes</small></div><div><b id="pSeconds">0</b><small>seconds</small></div></div>
       <p class="muted">Ever since ${CONFIG.startDay} April ${CONFIG.startYear}, the day you said “let’s get married” (jokingly… right?)</p>`;
     updateCounter();
   },
-
   jar() {
     const show = () => {
-      const reason = nextReason();
-      body.innerHTML = `
-        <h2>A heart from the jar</h2>
-        <p class="big-hand reason-pop">${esc(reason)}</p>
-        <p class="muted">Reason #${drawn}</p>
-        <button class="pill-btn" id="another">Take another heart</button>`;
-      document.getElementById("another").onclick = show;
+      body.innerHTML = `<h2>A heart from the jar</h2><p class="big-hand pop-in">${esc(nextReason())}</p>
+        <p class="muted">Reason #${drawn}</p><button class="pill-btn" id="another">Take another heart</button>`;
+      document.getElementById("another").onclick = () => { play("chime"); show(); };
     };
     show();
   },
-
   letters() {
     const today = new Date();
     const list = CONFIG.letters.map((l, i) => {
-      const unlockAt = l.unlock ? parseDate(l.unlock) : null;
-      const locked = unlockAt && today < unlockAt;
-      const daysLeft = locked ? Math.ceil((unlockAt - today) / MS_DAY) : 0;
-      return `<button class="letter-btn" data-letter="${i}" ${locked ? "disabled" : ""}>
-                <span>${locked ? "🔒" : l.emoji}</span>
-                <div>${esc(l.title)}${locked ? `<small>Opens in ${daysLeft} day${daysLeft === 1 ? "" : "s"}</small>` : ""}</div>
-              </button>`;
+      const at = l.unlock ? parseDate(l.unlock) : null, locked = at && today < at;
+      const left = locked ? Math.ceil((at - today) / MS_DAY) : 0;
+      return `<button class="list-item" data-letter="${i}" ${locked ? "disabled" : ""}><span>${locked ? "🔒" : l.emoji}</span>
+        <div>${esc(l.title)}${locked ? `<small>Opens in ${left} day${left === 1 ? "" : "s"}</small>` : ""}</div></button>`;
     }).join("");
-    body.innerHTML = `<h2>Letters for you</h2><div class="letters">${list}</div>`;
-    body.querySelectorAll(".letter-btn:not([disabled])").forEach(btn => {
-      btn.onclick = () => {
-        const l = CONFIG.letters[btn.dataset.letter];
-        body.innerHTML = `
-          <h2>${esc(l.emoji)} ${esc(l.title)}</h2>
-          <div class="letter-paper">${esc(l.text)}</div>
-          <button class="pill-btn" id="backLetters">Back to letters</button>`;
-        document.getElementById("backLetters").onclick = PANELS.letters;
-      };
+    body.innerHTML = `<h2>Letters for you</h2><div class="list">${list}</div>`;
+    body.querySelectorAll(".list-item:not([disabled])").forEach(btn => btn.onclick = () => {
+      play("rustle");
+      const l = CONFIG.letters[btn.dataset.letter];
+      body.innerHTML = `<h2>${l.emoji} ${esc(l.title)}</h2><div class="paper pop-in">${esc(l.text)}</div>
+        <button class="pill-btn ghost" id="backLetters">Back to letters</button>`;
+      document.getElementById("backLetters").onclick = PANELS.letters;
     });
   },
-
   note() {
-    const dayNumber = Math.floor((Date.now() - start.getTime()) / MS_DAY);
-    const n = CONFIG.notes.length;
-    body.innerHTML = `
-      <h2>Today’s note</h2>
-      <p class="big-hand">${esc(CONFIG.notes[((dayNumber % n) + n) % n])}</p>
-      <p class="muted">There’s a new one every day.</p>`;
+    const n = CONFIG.notes.length, day = Math.floor((Date.now() - start.getTime()) / MS_DAY);
+    body.innerHTML = `<h2>Today’s note</h2><p class="big-hand">${esc(CONFIG.notes[((day % n) + n) % n])}</p><p class="muted">There’s a new one every day.</p>`;
   },
-
   window() {
     const h = new Date().getHours();
-    const line =
-      h < 6  ? "It’s so late! Go to sleep, I’ll be in your dreams." :
-      h < 12 ? "Good morning, sunshine. The sky’s pretty, but you’re prettier." :
-      h < 17 ? "Afternoon already. Have you eaten? Go get a snack." :
-      h < 19 ? "Look at that sunset. I wish I was watching it with you." :
-               "The stars are out. Every one of them is a goodnight from me.";
+    const line = h < 6 ? "It’s so late! Go to sleep, I’ll be in your dreams." :
+                 h < 12 ? "Good morning, sunshine. The sky’s pretty, but you’re prettier." :
+                 h < 17 ? "Afternoon already. Have you eaten? Go get a snack." :
+                 h < 19 ? "Look at that sunset. I wish I was watching it with you." :
+                          "The stars are out. Every one of them is a goodnight from me.";
     body.innerHTML = `<h2>Looking outside</h2><p class="big-hand">${line}</p>`;
   },
-
   cat() {
-    body.innerHTML = `
-      <h2>${esc(CONFIG.catName)} is napping</h2>
-      <p class="big-hand">Purr… purr…</p>
+    body.innerHTML = `<h2>${esc(CONFIG.catName)} is napping</h2><p class="big-hand">Purr… purr…</p>
       <p class="muted">${esc(CONFIG.catName)} says you’re the best person in the house. (I agree.)</p>`;
   },
-
   photos() {
-    body.innerHTML = `<h2>Our memories</h2><p>Photos of us are coming here soon.</p><p class="muted">This room is still being decorated.</p>`;
+    if (!CONFIG.photos.length) {
+      body.innerHTML = `<h2>Our memories</h2><p>Photos of us are coming here soon.</p><p class="muted">This wall is still being decorated.</p>`;
+      return;
+    }
+    const total = CONFIG.photos.length, p = CONFIG.photos[photoIndex];
+    body.innerHTML = `<h2>Our memories</h2><img class="photo pop-in" src="${esc(p.src)}" alt="${esc(p.caption || "Photo of us")}">
+      <p class="big-hand">${esc(p.caption || "")}</p><p class="muted">${photoIndex + 1} of ${total}</p>
+      ${total > 1 ? `<button class="pill-btn ghost" id="prevPhoto">Previous</button> <button class="pill-btn" id="nextPhoto">Next</button>` : ""}`;
+    if (total > 1) {
+      document.getElementById("prevPhoto").onclick = () => { photoIndex = (photoIndex - 1 + total) % total; PANELS.photos(); };
+      document.getElementById("nextPhoto").onclick = () => { photoIndex = (photoIndex + 1) % total; PANELS.photos(); };
+    }
   },
-
   radio() {
-    body.innerHTML = `<h2>Our songs</h2><p>A playlist of songs that remind me of you is coming soon.</p><p class="muted">Tune in later.</p>`;
+    if (!CONFIG.songs.length) {
+      body.innerHTML = `<h2>Our songs</h2><p>A playlist of songs that remind me of you is coming soon.</p><p class="muted">Tune in later.</p>`;
+      return;
+    }
+    const list = CONFIG.songs.map(s => `<div class="list-item"><span>🎵</span><div>${esc(s.title)}<small>${esc(s.artist)}</small>
+      <small>${esc(s.note)}</small>${s.link ? `<small><a href="${esc(s.link)}" target="_blank" rel="noopener">Listen</a></small>` : ""}</div></div>`).join("");
+    body.innerHTML = `<h2>Our songs</h2><div class="list">${list}</div>`;
   },
-
-  secret() {
-    body.innerHTML = `<h2>You found everything ♥</h2><p class="big-hand">${esc(CONFIG.secretMessage)}</p>`;
-  }
+  mirror() { body.innerHTML = `<h2>Mirror, mirror</h2><p class="big-hand">${esc(CONFIG.mirrorMessage)}</p>`; },
+  teddy() {
+    hugs++;
+    body.innerHTML = `<h2>Bear hug!</h2><p class="big-hand pop-in">${hugs === 1 ? "You hugged the bear. That hug was from me." : `That’s ${hugs} hugs. Every single one is from me.`}</p>
+      <button class="pill-btn" id="hugAgain">Hug again</button>`;
+    document.getElementById("hugAgain").onclick = () => { play("chime"); PANELS.teddy(); };
+  },
+  bed() { body.innerHTML = `<h2>Sweet dreams</h2><p class="big-hand">${esc(pick(CONFIG.goodnights))}</p>`; },
+  diary() {
+    const entries = CONFIG.diary.map(e => `<div><b>${esc(e.date)}</b><p>${esc(e.text)}</p></div>`).join("");
+    body.innerHTML = `<h2>Our diary</h2><div class="diary">${entries}</div><p class="muted">More pages are being written…</p>`;
+  },
+  secret() { body.innerHTML = `<h2>You found everything ♥</h2><p class="big-hand">${esc(CONFIG.secretMessage)}</p>`; }
 };
 
+const SPOT_SOUNDS = { cat: "purr", letters: "rustle", diary: "rustle", lamp: "click" };
+
 /* ===========================================================
-   EXPLORING: track which things she has found
+   EXPLORING
    =========================================================== */
-const SPOT_COUNT = 8;
 const found = new Set();
-let secretShown = false;
+let secretShown = false, currentRoom = "living";
+const totalSpots = () => document.querySelectorAll(".spot[data-spot]").length;
 
 function updateTracker() {
-  document.getElementById("tracker").textContent =
-    found.size === SPOT_COUNT ? "Found everything ♥" : `Found ${found.size} of ${SPOT_COUNT}`;
+  const total = totalSpots();
+  document.getElementById("tracker").textContent = found.size === total ? "Found everything ♥" : `Found ${found.size} of ${total}`;
+}
+
+let toastTimer;
+function toast(text) {
+  const el = document.getElementById("toast");
+  el.textContent = text; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+function checkSecret() {
+  if (found.size === totalSpots() && !secretShown) {
+    secretShown = true;
+    setTimeout(() => { play("chime"); PANELS.secret(); panel.showModal(); }, 400);
+  }
 }
 
 function openSpot(id) {
   found.add(id);
-  document.querySelector(`[data-spot="${id}"]`)?.classList.add("found");
+  document.querySelectorAll(`[data-spot="${id}"]`).forEach(el => el.classList.add("found"));
   updateTracker();
+  play(SPOT_SOUNDS[id] || "chime");
+
+  if (id === "lamp") {               // the lamp just switches, no pop-up card
+    bedroomLampOn = !bedroomLampOn;
+    updateLighting();
+    toast(bedroomLampOn ? "Lamp on" : "Lamp off. Cozy.");
+    checkSecret();
+    return;
+  }
   PANELS[id]();
   panel.showModal();
 }
 
-function setupRoomClicks() {
-  const room = document.getElementById("room");
-  room.addEventListener("click", e => {
-    const el = e.target.closest(".spot");
-    if (el) openSpot(el.dataset.spot);
-  });
-  room.addEventListener("keydown", e => {
-    const el = e.target.closest(".spot");
-    if (el && (e.key === "Enter" || e.key === " ")) {
-      e.preventDefault();
-      openSpot(el.dataset.spot);
-    }
+async function goTo(room) {
+  if (room === currentRoom) return;
+  play("steps");
+  const from = document.getElementById(currentRoom), to = document.getElementById(room);
+  from.classList.add("leaving");
+  await wait(350);
+  from.toggleAttribute("hidden", true); from.classList.remove("leaving");   // SVGs need the attribute, not .hidden
+  to.toggleAttribute("hidden", false); to.classList.remove("entering"); void to.getBoundingClientRect(); to.classList.add("entering");
+  currentRoom = room;
+  document.getElementById("roomName").textContent = ROOMS[room].label;
+  to.querySelector("[data-go]")?.focus({ preventScroll: true });
+}
+
+function setupClicks() {
+  document.querySelectorAll(".room").forEach(svg => {
+    const act = el => el.dataset.go ? goTo(el.dataset.go) : openSpot(el.dataset.spot);
+    svg.addEventListener("click", e => { const el = e.target.closest(".spot"); if (el) act(el); });
+    svg.addEventListener("keydown", e => {
+      const el = e.target.closest(".spot");
+      if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); act(el); }
+    });
   });
 }
 
 document.getElementById("closePanel").onclick = () => panel.close();
-panel.addEventListener("click", e => { if (e.target === panel) panel.close(); }); // tap outside to close
-panel.addEventListener("close", () => {
-  if (found.size === SPOT_COUNT && !secretShown) {
-    secretShown = true;
-    setTimeout(() => { PANELS.secret(); panel.showModal(); }, 300);
-  }
-});
+panel.addEventListener("click", e => { if (e.target === panel) panel.close(); });
+panel.addEventListener("close", checkSecret);
+
+document.getElementById("musicBtn").onclick = () => setMusic(!musicOn);
+document.getElementById("soundBtn").onclick = () => {
+  soundsOn = !soundsOn;
+  document.getElementById("soundBtn").setAttribute("aria-pressed", soundsOn);
+};
 
 /* ===========================================================
-   THE FRONT DOOR (same as before)
+   THE FRONT DOOR
    =========================================================== */
-const outside = document.getElementById("outside");
-const inside = document.getElementById("inside");
-const house = document.getElementById("house");
-const door = document.getElementById("door");
+const outside = document.getElementById("outside"), inside = document.getElementById("inside");
+const house = document.getElementById("house"), door = document.getElementById("door");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = ms => new Promise(r => setTimeout(r, reduceMotion ? 0 : ms));
 let isOpening = false;
@@ -788,6 +1047,9 @@ let isOpening = false;
 door.addEventListener("click", async () => {
   if (isOpening) return;
   isOpening = true;
+  audio();            // sound can only start after a tap, so we wake it up here
+  play("knock");
+  await wait(500);
   house.classList.add("open");
   await wait(800);
   const b = door.getBoundingClientRect();
@@ -798,16 +1060,16 @@ door.addEventListener("click", async () => {
   inside.hidden = false;
   inside.classList.add("show");
   window.scrollTo(0, 0);
+  if (musicOn) setMusic(true);
   isOpening = false;
 });
 
 document.getElementById("leave").addEventListener("click", () => {
-  inside.hidden = true;
-  inside.classList.remove("show");
-  outside.classList.remove("zoom");
-  house.classList.remove("open");
-  outside.hidden = false;
-  door.focus();
+  setMusic(false); musicOn = true;
+  document.getElementById("musicBtn").setAttribute("aria-pressed", true);
+  inside.hidden = true; inside.classList.remove("show");
+  outside.classList.remove("zoom"); house.classList.remove("open");
+  outside.hidden = false; door.focus();
 });
 
 /* ===========================================================
@@ -815,11 +1077,14 @@ document.getElementById("leave").addEventListener("click", () => {
    =========================================================== */
 document.getElementById("sign").textContent = CONFIG.herName;
 document.getElementById("welcome").textContent = "Welcome home, " + CONFIG.herName;
-buildRoom();
-setupRoomClicks();
+buildLiving();
+buildBedroom();
+setupClicks();
 updateTracker();
-updateClockAndWindow();
-setInterval(() => { updateClockAndWindow(); updateCounter(); }, 1000);
+updateClock();
+updateLighting();
+setInterval(() => { updateClock(); updateCounter(); }, 1000);
+setInterval(updateLighting, 60000);
 </script>
 </body>
 </html>
