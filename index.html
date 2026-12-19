@@ -1001,7 +1001,12 @@ window.addEventListener("pointerup", e => {
   if (!hit) return;
   if (hit.spotId === "frontdoor") openFrontDoor();
   else if (hit.goTo) switchSpace(hit.goTo);
-  else if (hit.spotId) openSpot(hit.spotId);
+  else if (hit.spotId) {
+    if (typeof hit.photoIndex === "number" && CONFIG.photos.length) {
+      photoIndex = hit.photoIndex % CONFIG.photos.length;
+    }
+    openSpot(hit.spotId);
+  }
 });
 
 renderer.domElement.addEventListener("pointermove", e => {

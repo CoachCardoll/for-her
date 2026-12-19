@@ -4,7 +4,7 @@ import {
   createWoodPlanks, createStucco, createFabric, createSubwayTiles,
   createBraidedRug, createQuiltTexture, createSignTexture, createStickyNoteTexture,
   createClockDialTexture, createChalkboardTexture, createPaintingTexture,
-  build3DRose, build3DDaisy, createHeartGeometry
+  build3DRose, build3DDaisy, createHeartGeometry, loadFramePhotoTexture
 } from '../textures.js';
 
 function tagSpot(obj, spotId, label) {
@@ -308,27 +308,36 @@ export function buildLivingRoom(CONFIG) {
   backWall.add(bedroomDoor);
   tagNav(bedroomDoor, 'bedroom', 'Go to the bedroom');
 
-  // Gallery wall of 3 beveled photo frames
+  // Gallery wall of 3 beveled portrait photo frames (renders actual CONFIG.photos!)
   const photosGroup = new THREE.Group();
   const frameDefs = [
-    [1.15, 3.15, 0.82, 1.0, 0],
-    [2.28, 3.35, 1.05, 0.84, 1],
-    [3.38, 3.05, 0.78, 0.94, 2]
+    [1.12, 3.15, 0.72, 1.16, 0],
+    [2.24, 3.24, 0.86, 1.36, 1],
+    [3.36, 3.15, 0.72, 1.16, 2]
   ];
-  frameDefs.forEach(([fx, fy, fw, fh, v]) => {
+  frameDefs.forEach(([fx, fy, fw, fh, idx]) => {
     const fg = new THREE.Group();
     fg.position.set(fx, fy, -half + 0.06);
     const fr = new THREE.Mesh(new RoundedBoxGeometry(fw + 0.14, fh + 0.14, 0.09, 2, 0.02), matDarkWood);
     fr.castShadow = true; fg.add(fr);
     const matBg = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh), new THREE.MeshStandardMaterial({ color: 0xFFFDF8, roughness: 0.8 }));
     matBg.position.z = 0.048; fg.add(matBg);
-    const art = new THREE.Mesh(new THREE.PlaneGeometry(fw - 0.14, fh - 0.14), new THREE.MeshStandardMaterial({ map: createPaintingTexture(v), roughness: 0.5 }));
-    art.position.z = 0.052; fg.add(art);
+    const artW = fw - 0.12, artH = fh - 0.12;
+    const artMat = new THREE.MeshStandardMaterial({ map: createPaintingTexture(idx), roughness: 0.42 });
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(artW, artH), artMat);
+    art.position.z = 0.053; fg.add(art);
+    if (CONFIG.photos && CONFIG.photos[idx] && CONFIG.photos[idx].src) {
+      loadFramePhotoTexture(CONFIG.photos[idx].src, artW / artH, tex => {
+        artMat.map = tex;
+        artMat.needsUpdate = true;
+      });
+    }
+    tagSpot(fg, 'photos', 'Our photo wall');
+    fg.traverse(c => { c.userData.photoIndex = idx; });
     photosGroup.add(fg);
   });
   backWall.add(photosGroup);
-  tagSpot(photosGroup, 'photos', 'Our photo wall');
-  hotspots.push({ id: 'photos', label: 'Photo frames', worldPos: new THREE.Vector3(2.28, 3.82, -half + 0.32), anchor: backWall });
+  hotspots.push({ id: 'photos', label: 'Photo frames', worldPos: new THREE.Vector3(2.24, 3.98, -half + 0.32), anchor: backWall });
 
   // ---- Braided Circular Rug ----
   const rug = new THREE.Mesh(

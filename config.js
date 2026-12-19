@@ -51,8 +51,12 @@ export const CONFIG = {
   ],
 
   // Photo frames. Upload pictures into a "photos" folder next to index.html.
-  // Example: { src: "photos/first-date.jpg", caption: "Our first date" }
-  photos: [],
+  // You can add a caption inside "" for each photo anytime!
+  photos: [
+    { src: "photos/memory-1.jpg", caption: "" },
+    { src: "photos/memory-2.jpg", caption: "" },
+    { src: "photos/memory-3.jpg", caption: "" }
+  ],
 
   // The radio. While this is empty she sees "coming soon".
   // "link" can be a Spotify or YouTube link (optional). Example:

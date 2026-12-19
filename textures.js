@@ -668,3 +668,29 @@ export function createHeartGeometry(scale = 0.12) {
   geo.scale(scale, scale, scale);
   return geo;
 }
+
+// Loads a real photo onto a crisp cover-cropped canvas texture for 3D wall frames
+export function loadFramePhotoTexture(src, frameAspect, onReady) {
+  const img = new Image();
+  if (/^https?:\/\//i.test(src)) img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    const outW = 512;
+    const outH = Math.max(128, Math.round(outW / frameAspect));
+    const [c, ctx] = makeCanvas(outW, outH);
+    const imgAspect = img.naturalWidth / img.naturalHeight;
+    let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+    if (imgAspect > frameAspect) {
+      sw = img.naturalHeight * frameAspect;
+      sx = (img.naturalWidth - sw) / 2;
+    } else {
+      sh = img.naturalWidth / frameAspect;
+      sy = (img.naturalHeight - sh) * 0.35; // slight top bias keeps faces framed cleanly
+    }
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    onReady(tex);
+  };
+  img.src = src;
+}
