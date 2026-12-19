@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Our little house</title>
-<meta name="description" content="A cozy little isometric house and garden made just for you.">
+<title>Our little house — 3D</title>
+<meta name="description" content="A cozy 3D interactive cottage, flower garden, and home made just for you.">
 <meta name="theme-color" content="#F5ECE3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,52 +14,62 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./lib/three.module.min.js"
+  }
+}
+</script>
 <style>
 /* ===========================================================
-   1. COZY STORYBOOK PALETTE (adapts cleanly to Day / Sunset / Night)
+   1. COZY STORYBOOK PALETTE (Day / Sunset / Night)
    =========================================================== */
 :root {
-  --bg: #F5ECE3;
-  --bg-glow: #FFF9F1;
-  --bg-edge: #E5D4C3;
-  --surface: #FFFBF6;
+  --bg: #F3E9DE;
+  --bg-glow: #FFF9F0;
+  --bg-edge: #DFCCB8;
+  --surface: rgba(255, 251, 246, 0.88);
+  --surface-solid: #FFFBF6;
   --surface-2: #F4E8DC;
-  --trim: #DFC5B4;
+  --trim: rgba(210, 180, 160, 0.72);
   --accent: #C75B6E;
   --accent-deep: #A24154;
-  --sage: #6B8E69;
-  --ink: #432C26;
-  --soft: #7B615A;
-  --shadow: rgba(68, 40, 32, 0.12);
+  --sage: #5E835C;
+  --ink: #412A24;
+  --soft: #775D56;
+  --shadow: rgba(62, 36, 28, 0.14);
   --paper: #FFF8EC;
   --paper-ink: #4F322B;
   color-scheme: light;
 }
 :root[data-tod="sunset"] {
-  --bg: #F2D8C4;
-  --bg-glow: #FDE9D2;
-  --bg-edge: #DDB69D;
-  --surface: #FFF6EE;
-  --surface-2: #F5E1D0;
-  --trim: #D7AE97;
+  --bg: #EFCFB8;
+  --bg-glow: #FDE5CC;
+  --bg-edge: #D1A48A;
+  --surface: rgba(255, 246, 238, 0.88);
+  --surface-solid: #FFF6EE;
+  --surface-2: #F4DFCC;
+  --trim: rgba(206, 160, 136, 0.75);
   --accent: #C4585D;
   --accent-deep: #9A3D47;
-  --ink: #442824;
-  --soft: #7E5950;
+  --ink: #432722;
+  --soft: #7A544A;
 }
 :root[data-tod="night"] {
-  --bg: #1E1A2B;
-  --bg-glow: #2D2640;
-  --bg-edge: #14111E;
-  --surface: #2B2438;
-  --surface-2: #362D46;
-  --trim: #5B4B64;
-  --accent: #E48C9D;
+  --bg: #1B1828;
+  --bg-glow: #2D2642;
+  --bg-edge: #110E1A;
+  --surface: rgba(42, 35, 56, 0.86);
+  --surface-solid: #2A2338;
+  --surface-2: #362E48;
+  --trim: rgba(114, 95, 130, 0.65);
+  --accent: #E68F9F;
   --accent-deep: #C9677B;
   --sage: #88AC84;
   --ink: #F5EAE4;
-  --soft: #C2AFA9;
-  --shadow: rgba(8, 6, 14, 0.42);
+  --soft: #C4B0AA;
+  --shadow: rgba(6, 4, 12, 0.45);
   --paper: #FBF1E3;
   --paper-ink: #4B2E28;
   color-scheme: dark;
@@ -67,105 +77,145 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { min-height: 100%; margin: 0; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
 body {
-  background: radial-gradient(ellipse at 50% 22%, var(--bg-glow) 0%, var(--bg) 56%, var(--bg-edge) 100%);
-  background-attachment: fixed;
+  background: radial-gradient(ellipse at 50% 24%, var(--bg-glow) 0%, var(--bg) 56%, var(--bg-edge) 100%);
   color: var(--ink);
   font-family: "Nunito", system-ui, -apple-system, sans-serif;
-  overflow-x: hidden;
-  transition: background 0.7s ease, color 0.5s ease;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  transition: background 0.75s ease, color 0.5s ease;
+  user-select: none;
+  -webkit-user-select: none;
 }
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2.5px dashed var(--accent); outline-offset: 3px; }
-.hand { font-family: "Caveat", cursive; }
-.serif { font-family: "Fraunces", Georgia, serif; }
 
 /* ===========================================================
-   2. SHARED TOPBAR & CONTROLS
+   2. FULL-BLEED 3D VIEWPORT & SPARKLE OVERLAY
    =========================================================== */
-.view {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.6rem 1rem 0.85rem;
-  gap: 0.25rem;
-}
-.outside {
-  transition: transform 0.85s cubic-bezier(.55,.05,.4,1), opacity 0.85s ease-in;
-}
-.outside.zoom { transform: scale(3.4); opacity: 0; pointer-events: none; }
-.inside.show { animation: arrive 0.7s ease-out; }
-@keyframes arrive { from { opacity: 0; transform: scale(0.97); } }
-
-.topbar {
+#viewport {
+  position: fixed;
+  inset: 0;
   width: 100%;
-  max-width: 960px;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  transition: opacity 0.38s ease;
+}
+#viewport.dragging { cursor: grabbing; }
+#viewport.pointer { cursor: pointer; }
+#viewport.fading { opacity: 0.12; }
+
+#sparkleLayer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
+}
+.sparkle-pin {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  transition: transform 0.2s ease, opacity 0.25s ease;
+}
+.sparkle-pin:hover { transform: scale(1.25); }
+.sparkle-pin svg {
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(0 0 6px rgba(255, 245, 224, 0.95)) drop-shadow(0 2px 6px rgba(199, 91, 110, 0.5));
+  animation: twinkle 2.2s ease-in-out infinite;
+}
+.sparkle-pin.door-pin svg {
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 0 8px rgba(255, 226, 150, 0.98));
+}
+@keyframes twinkle { 0%, 100% { opacity: 0.52; transform: scale(0.76); } 50% { opacity: 1; transform: scale(1.12); } }
+
+.hover-tag {
+  position: fixed;
+  padding: 0.34rem 0.78rem;
+  border-radius: 999px;
+  background: var(--surface-solid);
+  border: 1.5px solid var(--trim);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: 0 6px 18px var(--shadow);
+  pointer-events: none;
+  z-index: 15;
+  opacity: 0;
+  transform: translate(-50%, -135%);
+  transition: opacity 0.16s ease;
+  white-space: nowrap;
+}
+.hover-tag.show { opacity: 1; }
+
+/* ===========================================================
+   3. FLOATING COZY GAME HUD
+   =========================================================== */
+.hud-top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 1rem 0;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   flex-wrap: wrap;
   gap: 0.55rem 0.9rem;
-  z-index: 5;
+  pointer-events: none;
+  z-index: 10;
 }
-.title-group h1 {
+.hud-top > * { pointer-events: auto; }
+
+.title-card {
+  background: var(--surface);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid var(--trim);
+  border-radius: 20px;
+  padding: 0.55rem 0.95rem 0.6rem;
+  box-shadow: 0 8px 22px var(--shadow);
+}
+.title-card h1 {
   margin: 0;
   font-family: "Fraunces", Georgia, serif;
   font-weight: 600;
-  font-size: clamp(1.55rem, 4.4vw, 2.25rem);
-  line-height: 1.1;
+  font-size: clamp(1.25rem, 3.2vw, 1.75rem);
+  line-height: 1.12;
   letter-spacing: -0.015em;
-  color: var(--ink);
 }
 .subtitle {
-  margin: 0.15rem 0 0;
+  margin: 0.12rem 0 0;
   color: var(--soft);
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  align-items: center;
-}
-.chip {
-  min-height: 38px;
-  padding: 0.38rem 0.85rem;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1.5px solid var(--trim);
-  box-shadow: 0 2px 8px var(--shadow);
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  transition: transform 0.15s ease, background 0.25s ease, border-color 0.25s ease, opacity 0.2s ease;
 }
-button.chip { cursor: pointer; }
-button.chip:hover { transform: translateY(-1px); border-color: var(--accent); }
-button.chip[aria-pressed="false"] { opacity: 0.58; }
 
 .room-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-top: 0.35rem;
+  gap: 0.3rem;
+  margin-top: 0.45rem;
 }
 .room-tab {
-  min-height: 34px;
-  padding: 0.25rem 0.78rem;
+  min-height: 32px;
+  padding: 0.2rem 0.68rem;
   border-radius: 999px;
   border: 1.5px solid var(--trim);
   background: transparent;
   color: var(--soft);
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -175,174 +225,107 @@ button.chip[aria-pressed="false"] { opacity: 0.58; }
   background: var(--accent);
   border-color: var(--accent);
   color: #FFFBF6;
-  box-shadow: 0 2px 8px rgba(199, 91, 110, 0.28);
+  box-shadow: 0 2px 8px rgba(199, 91, 110, 0.32);
 }
 
-.celebration-banner {
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  align-items: center;
+}
+.chip {
+  min-height: 38px;
+  padding: 0.36rem 0.82rem;
+  border-radius: 999px;
+  background: var(--surface);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid var(--trim);
+  box-shadow: 0 4px 14px var(--shadow);
+  font-size: 0.84rem;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.32rem 0.9rem;
+  gap: 0.32rem;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease, opacity 0.2s ease;
+}
+.chip:hover { transform: translateY(-1px); border-color: var(--accent); }
+.chip[aria-pressed="false"] { opacity: 0.56; }
+
+.celebration-banner {
+  padding: 0.34rem 0.95rem;
   border-radius: 999px;
-  background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+  background: var(--surface-solid);
   border: 1.5px solid var(--accent);
   color: var(--accent-deep);
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 700;
-  box-shadow: 0 3px 12px var(--shadow);
-  animation: pop 0.4s ease-out;
+  box-shadow: 0 6px 18px var(--shadow);
+  white-space: nowrap;
+  max-width: calc(100vw - 1.5rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 :root[data-tod="night"] .celebration-banner { color: var(--accent); }
 
-/* ===========================================================
-   3. DIORAMA STAGE (viewport-fitted for desktop & mobile)
-   =========================================================== */
-.stage {
-  position: relative;
-  width: 100%;
-  max-width: 960px;
-  flex: 1 1 auto;
-  display: grid;
-  place-items: center;
-}
-.garden-svg {
-  display: block;
-  width: min(100%, calc(71dvh * 860 / 670), 860px);
-  height: auto;
-  overflow: visible;
-  filter: drop-shadow(0 18px 28px var(--shadow));
-}
-.room {
-  display: block;
-  width: min(100%, calc(59dvh * 770 / 690), 735px);
-  height: auto;
-  overflow: visible;
-  filter: drop-shadow(0 18px 26px var(--shadow));
-  transition: opacity 0.35s ease, transform 0.35s ease;
-}
-.room.leaving { opacity: 0; transform: scale(1.04); }
-.room.entering { animation: enterRoom 0.42s ease-out; }
-@keyframes enterRoom { from { opacity: 0; transform: scale(0.96); } }
-
-.footer-bar {
+.hud-bottom {
+  position: fixed;
+  left: 50%;
+  bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
+  translate: -50% 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
-  text-align: center;
-  z-index: 4;
+  gap: 0.4rem;
+  z-index: 10;
+  pointer-events: none;
+  width: min(92vw, 620px);
 }
-.hint {
-  color: var(--soft);
-  margin: 0;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-.leave {
-  min-height: 38px;
-  background: var(--surface);
-  border: 1.5px solid var(--trim);
+.hud-bottom > * { pointer-events: auto; }
+
+.hint-pill {
+  padding: 0.4rem 1rem;
   border-radius: 999px;
-  padding: 0.38rem 1.2rem;
-  cursor: pointer;
+  background: var(--surface);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid var(--trim);
+  box-shadow: 0 4px 16px var(--shadow);
   color: var(--soft);
+  font-size: 0.84rem;
   font-weight: 700;
-  font-size: 0.88rem;
-  box-shadow: 0 2px 8px var(--shadow);
-  transition: transform 0.15s ease, border-color 0.2s ease, color 0.2s ease;
-}
-.leave:hover { transform: translateY(-1px); border-color: var(--accent); color: var(--ink); }
-
-/* ===========================================================
-   4. SVG INTERACTIVES & LIVING MICRO-ANIMATIONS
-   =========================================================== */
-.spot { cursor: pointer; transition: transform 0.22s ease, filter 0.22s ease; outline: none; }
-.spot:hover, .spot:focus-visible {
-  transform: translateY(-4px);
-  filter: drop-shadow(0 0 5px rgba(255, 248, 232, 0.9)) drop-shadow(0 4px 10px rgba(199, 91, 110, 0.45));
-}
-.hit { fill: transparent; }
-
-.door-spot { cursor: pointer; outline: none; transition: filter 0.25s ease; }
-.door-spot:hover, .door-spot:focus-visible {
-  filter: drop-shadow(0 0 8px rgba(255, 224, 152, 0.95));
-}
-.door-leaf {
-  transform-box: fill-box;
-  transform-origin: 0% 50%;
-  transition: transform 0.75s cubic-bezier(.55,.05,.3,1);
-}
-.door-spot:hover .door-leaf { transform: scaleX(0.84) skewY(-4deg); }
-.garden-open .door-leaf { transform: scaleX(0.18) skewY(-14deg); }
-.door-glow-spill { opacity: 0.22; transition: opacity 0.5s ease; pointer-events: none; }
-.door-spot:hover .door-glow-spill { opacity: 0.55; }
-.garden-open .door-glow-spill { opacity: 0.95; }
-
-.sparkle {
-  fill: #FFFBF0;
-  stroke: #D96C80;
-  stroke-width: 1.4;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: twinkle 2.3s ease-in-out infinite;
+  text-align: center;
   pointer-events: none;
 }
-.spot.found .sparkle, .sparkle-wrap.found .sparkle { display: none; }
-@keyframes twinkle { 0%,100% { opacity: 0.35; transform: scale(0.68); } 50% { opacity: 1; transform: scale(1.12); } }
 
-.shadowfilm { mix-blend-mode: multiply; pointer-events: none; transition: opacity 0.65s ease; }
-.lamplight  { mix-blend-mode: screen; pointer-events: none; transition: opacity 0.65s ease; }
-.sunbeam    { mix-blend-mode: screen; pointer-events: none; transition: opacity 0.65s ease; }
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(3.85rem + env(safe-area-inset-bottom, 0px));
+  translate: -50% 8px;
+  padding: 0.5rem 1.15rem;
+  border-radius: 999px;
+  background: var(--accent-deep);
+  color: #FFFBF6;
+  font-weight: 700;
+  font-size: 0.88rem;
+  box-shadow: 0 8px 22px var(--shadow);
+  opacity: 0;
+  transition: opacity 0.25s ease, translate 0.25s ease;
+  pointer-events: none;
+  z-index: 50;
+}
+.toast.show { opacity: 1; translate: -50% 0; }
 
-.breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3.4s ease-in-out infinite; }
-@keyframes breathe { 50% { transform: scaleY(1.06); } }
-.steam { opacity: 0; animation: steam 3.2s ease-in-out infinite; }
-@keyframes steam { 0% { opacity: 0; transform: translateY(4px); } 38% { opacity: 0.78; } 100% { opacity: 0; transform: translateY(-18px); } }
-.chimney-smoke { opacity: 0; animation: smoke 5.5s ease-out infinite; }
-@keyframes smoke { 0% { opacity: 0; transform: translate(0, 4px) scale(0.6); } 25% { opacity: 0.55; } 100% { opacity: 0; transform: translate(22px, -48px) scale(1.7); } }
-.sway { transform-box: fill-box; transform-origin: 50% 0%; animation: sway 5.2s ease-in-out infinite; }
-@keyframes sway { 50% { transform: rotate(1.6deg); } }
-.sway-base { transform-box: fill-box; transform-origin: 50% 100%; animation: swayBase 4.8s ease-in-out infinite; }
-@keyframes swayBase { 50% { transform: rotate(2.1deg); } }
-.zzz { animation: zzz 3.2s ease-in-out infinite; }
-@keyframes zzz { 0% { opacity: 0; transform: translate(0, 4px); } 32% { opacity: 0.95; } 100% { opacity: 0; transform: translate(7px, -14px); } }
-.bulb { animation: bulb 2.6s ease-in-out infinite; }
-@keyframes bulb { 50% { opacity: 0.35; } }
-.ripple { transform-box: fill-box; transform-origin: center; animation: ripple 4.4s ease-out infinite; }
-@keyframes ripple { 0% { opacity: 0.55; transform: scale(0.35); } 100% { opacity: 0; transform: scale(1.45); } }
-.koi-a { transform-box: fill-box; transform-origin: center; animation: koiSwimA 8s ease-in-out infinite; }
-@keyframes koiSwimA {
-  0%, 100% { transform: translate(0px, 0px); }
-  25% { transform: translate(0.45px, -0.22px); }
-  50% { transform: translate(0.7px, 0.25px); }
-  75% { transform: translate(0.25px, 0.38px); }
-}
-.koi-b { transform-box: fill-box; transform-origin: center; animation: koiSwimB 9.5s ease-in-out infinite; }
-@keyframes koiSwimB {
-  0%, 100% { transform: translate(0px, 0px); }
-  35% { transform: translate(-0.55px, 0.28px); }
-  65% { transform: translate(-0.28px, -0.24px); }
-}
-.petal { animation: petalFall 8.5s linear infinite; pointer-events: none; }
-@keyframes petalFall {
-  0% { opacity: 0; transform: translate(0, -18px) rotate(0deg); }
-  15% { opacity: 0.85; }
-  85% { opacity: 0.75; }
-  100% { opacity: 0; transform: translate(38px, 95px) rotate(160deg); }
-}
-.firefly { animation: fireflyFloat 4.2s ease-in-out infinite; pointer-events: none; }
-@keyframes fireflyFloat {
-  0%, 100% { opacity: 0.15; transform: translate(0, 0) scale(0.8); }
-  50% { opacity: 1; transform: translate(8px, -12px) scale(1.25); }
-}
-
-/* Floating hearts overlay (pet Mochi, hug teddy, celebration) */
+/* Floating hearts overlay */
 .float-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
 .float-heart {
   position: absolute;
   font-size: 1.35rem;
   animation: floatUp 1.6s ease-out forwards;
-  user-select: none;
 }
 @keyframes floatUp {
   0% { opacity: 0; transform: translate(-50%, 0) scale(0.6); }
@@ -351,29 +334,7 @@ button.chip[aria-pressed="false"] { opacity: 0.58; }
 }
 
 /* ===========================================================
-   5. TOAST (positioned cleanly above footer, clear of topbar & buttons)
-   =========================================================== */
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: calc(5.1rem + env(safe-area-inset-bottom, 0px));
-  translate: -50% 8px;
-  padding: 0.52rem 1.15rem;
-  border-radius: 999px;
-  background: var(--accent-deep);
-  color: #FFFBF6;
-  font-weight: 700;
-  font-size: 0.9rem;
-  box-shadow: 0 8px 20px var(--shadow);
-  opacity: 0;
-  transition: opacity 0.25s ease, translate 0.25s ease;
-  pointer-events: none;
-  z-index: 50;
-}
-.toast.show { opacity: 1; translate: -50% 0; }
-
-/* ===========================================================
-   6. POP-UP DIALOGS
+   4. POP-UP DIALOGS
    =========================================================== */
 dialog.panel {
   width: min(460px, calc(100% - 1.75rem));
@@ -382,12 +343,14 @@ dialog.panel {
   border: 2px solid var(--trim);
   border-radius: 24px;
   padding: 1.85rem 1.55rem 1.55rem;
-  background: var(--surface);
+  background: var(--surface-solid);
   color: var(--ink);
   text-align: center;
-  box-shadow: 0 22px 50px rgba(34, 18, 22, 0.28);
+  box-shadow: 0 24px 55px rgba(28, 14, 18, 0.34);
+  user-select: text;
+  -webkit-user-select: text;
 }
-dialog.panel::backdrop { background: rgba(34, 20, 28, 0.42); backdrop-filter: blur(4px); }
+dialog.panel::backdrop { background: rgba(26, 16, 24, 0.44); backdrop-filter: blur(4px); }
 dialog.panel[open] { animation: pop 0.24s ease-out; }
 @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
 
@@ -396,10 +359,9 @@ dialog.panel[open] { animation: pop 0.24s ease-out; }
   font-family: "Fraunces", Georgia, serif;
   font-weight: 600;
   font-size: 1.4rem;
-  color: var(--ink);
 }
 .panel p { line-height: 1.55; margin: 0.4rem 0; }
-.panel .big-hand { font-family: "Caveat", cursive; font-size: 1.95rem; line-height: 1.28; color: var(--ink); }
+.panel .big-hand { font-family: "Caveat", cursive; font-size: 1.95rem; line-height: 1.28; }
 .panel .muted { color: var(--soft); font-size: 0.92rem; }
 .panel .close {
   position: absolute;
@@ -416,7 +378,6 @@ dialog.panel[open] { animation: pop 0.24s ease-out; }
   color: var(--soft);
   display: grid;
   place-items: center;
-  transition: background 0.15s ease, color 0.15s ease;
 }
 .panel .close:hover { background: var(--surface-2); color: var(--ink); }
 
@@ -436,15 +397,14 @@ dialog.panel[open] { animation: pop 0.24s ease-out; }
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  transition: transform 0.15s ease, filter 0.15s ease;
 }
 .btn-row .pill-btn { margin-top: 0; }
-.pill-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+.pill-btn:hover { filter: brightness(1.06); }
 .pill-btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--trim); }
 
 .days {
   font-family: "Fraunces", Georgia, serif;
-  font-size: 3.6rem;
+  font-size: 3.5rem;
   font-weight: 600;
   line-height: 1.05;
   color: var(--accent);
@@ -466,10 +426,9 @@ dialog.panel[open] { animation: pop 0.24s ease-out; }
   border-radius: 14px;
   background: var(--surface-2);
   text-align: left;
-  transition: border-color 0.15s ease, transform 0.15s ease;
 }
 button.list-item { cursor: pointer; }
-button.list-item:hover:not([disabled]) { border-color: var(--accent); transform: translateY(-1px); }
+button.list-item:hover:not([disabled]) { border-color: var(--accent); }
 .list-item > span { font-size: 1.35rem; flex: 0 0 auto; }
 .list-item small { display: block; color: var(--soft); }
 .list-item a { color: var(--accent); font-weight: 700; }
@@ -484,13 +443,12 @@ button.list-item:hover:not([disabled]) { border-color: var(--accent); transform:
   background: var(--paper);
   color: var(--paper-ink);
   border: 1px solid rgba(180, 145, 118, 0.35);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
   font-family: "Caveat", cursive;
   font-size: 1.6rem;
   line-height: 1.36;
   white-space: pre-line;
 }
-.diary { text-align: left; display: grid; gap: 0.95rem; margin-top: 0.4rem; }
+.diary { text-align: left; display: grid; gap: 0.9rem; margin-top: 0.4rem; }
 .diary > div { padding: 0.7rem 0.9rem; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--trim); }
 .diary b { display: block; color: var(--accent); font-weight: 700; margin-bottom: 0.15rem; }
 .diary p { margin: 0; }
@@ -507,7 +465,6 @@ button.list-item:hover:not([disabled]) { border-color: var(--accent); transform:
   background: var(--surface-2);
   color: var(--ink);
 }
-.wish-input::placeholder { color: var(--soft); }
 .spinner-box {
   margin: 0.75rem auto 0.4rem;
   padding: 1.15rem 1rem;
@@ -533,12 +490,14 @@ button.list-item:hover:not([disabled]) { border-color: var(--accent); transform:
   color: var(--sage);
 }
 
-@media (max-width: 600px) {
-  .view { padding: 0.75rem 0.75rem 1rem; }
-  .chip { min-height: 40px; padding: 0.4rem 0.75rem; font-size: 0.82rem; }
-  .room-tab { min-height: 36px; padding: 0.28rem 0.7rem; }
-  .garden-svg { width: 100%; }
-  .room { width: 100%; }
+@media (max-width: 720px) {
+  .hud-top { padding: calc(0.5rem + env(safe-area-inset-top, 0px)) 0.6rem 0; gap: 0.36rem; }
+  .title-card { width: 100%; padding: 0.44rem 0.72rem; }
+  .controls { width: 100%; justify-content: center; gap: 0.28rem; }
+  .chip { min-height: 34px; padding: 0.26rem 0.56rem; font-size: 0.74rem; }
+  .room-tab { min-height: 30px; padding: 0.18rem 0.54rem; font-size: 0.75rem; }
+  .hint-pill { font-size: 0.76rem; padding: 0.34rem 0.76rem; }
+  .celebration-banner { font-size: 0.76rem; padding: 0.28rem 0.78rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -547,63 +506,37 @@ button.list-item:hover:not([disabled]) { border-color: var(--accent); transform:
 </head>
 <body>
 
-<!-- ======================= OUTSIDE: ISOMETRIC COTTAGE & MINI GARDEN ======================= -->
-<section class="view outside" id="outside" aria-label="Outside our little house">
-  <div class="topbar">
-    <div class="title-group">
-      <h1 id="outsideTitle">Knock knock&hellip;</h1>
-      <p class="subtitle" id="outsideSub"></p>
-    </div>
-    <div class="controls">
-      <button class="chip tod-btn" type="button" aria-label="Switch time of day"></button>
-      <button class="chip tracker-btn" type="button" aria-label="View discovery map"></button>
-    </div>
+<!-- Full-bleed interactive 3D WebGL Canvas -->
+<div id="viewport" role="application" aria-label="Interactive 3D cottage and rooms — drag to rotate 360 degrees, scroll to zoom, tap objects to explore"></div>
+<div id="sparkleLayer" aria-hidden="false"></div>
+<div id="hoverTag" class="hover-tag" aria-hidden="true"></div>
+
+<!-- Floating Cozy HUD -->
+<header class="hud-top">
+  <div class="title-card">
+    <h1 id="mainTitle">Knock knock&hellip;</h1>
+    <p class="subtitle" id="mainSub"></p>
+    <nav class="room-tabs" aria-label="Spaces">
+      <button class="room-tab active" data-space="garden" type="button">🌹 Garden</button>
+      <button class="room-tab" data-space="living" type="button">🛋️ Living</button>
+      <button class="room-tab" data-space="bedroom" type="button">🛏️ Bedroom</button>
+      <button class="room-tab" data-space="kitchen" type="button">🍵 Kitchen</button>
+    </nav>
   </div>
 
-  <div id="celebrationOutside" class="celebration-banner" hidden></div>
-
-  <div class="stage">
-    <svg class="garden-svg" id="garden" viewBox="-430 -185 860 675" role="group" aria-label="Isometric cottage surrounded by a flower garden, koi pond, and gazebo"></svg>
+  <div class="controls">
+    <button class="chip" id="trackerBtn" type="button" aria-label="Open house and garden discovery map">✨ 0 / 21</button>
+    <button class="chip" id="todBtn" type="button" aria-label="Switch lighting time of day">☀️ Auto</button>
+    <button class="chip" id="resetCamBtn" type="button" aria-label="Reset 3D camera angle">↺ Reset</button>
+    <button class="chip" id="musicBtn" type="button" aria-pressed="true">♪ Music</button>
+    <button class="chip" id="soundBtn" type="button" aria-pressed="true">🔔 Sounds</button>
   </div>
+</header>
 
-  <div class="footer-bar">
-    <p class="hint">Tap the rose-draped front door to come inside &mdash; or explore the garden.</p>
-  </div>
-</section>
-
-<!-- ======================= INSIDE: LIVING ROOM, BEDROOM & KITCHEN ======================= -->
-<main class="view inside" id="inside" hidden>
-  <div class="topbar">
-    <div class="title-group">
-      <h1 id="welcome"></h1>
-      <p class="subtitle" id="roomName">Living room</p>
-      <nav class="room-tabs" aria-label="Rooms">
-        <button class="room-tab active" data-tab="living" type="button">Living room</button>
-        <button class="room-tab" data-tab="bedroom" type="button">Bedroom</button>
-        <button class="room-tab" data-tab="kitchen" type="button">Kitchen</button>
-      </nav>
-    </div>
-    <div class="controls">
-      <button class="chip tracker-btn" type="button" aria-label="View discovery map"></button>
-      <button class="chip tod-btn" type="button" aria-label="Switch time of day"></button>
-      <button class="chip" id="musicBtn" type="button" aria-pressed="true">♪ Music</button>
-      <button class="chip" id="soundBtn" type="button" aria-pressed="true">🔔 Sounds</button>
-    </div>
-  </div>
-
-  <div id="celebrationInside" class="celebration-banner" hidden></div>
-
-  <div class="stage">
-    <svg class="room" id="living"  viewBox="-385 -270 770 690" role="group" aria-label="Living room"></svg>
-    <svg class="room" id="bedroom" viewBox="-385 -270 770 690" role="group" aria-label="Bedroom" hidden></svg>
-    <svg class="room" id="kitchen" viewBox="-385 -270 770 690" role="group" aria-label="Kitchen" hidden></svg>
-  </div>
-
-  <div class="footer-bar">
-    <p class="hint">Tap the sparkly things to explore. Doorways &amp; tabs lead to other rooms.</p>
-    <button class="leave" id="leave" type="button">Step into the garden</button>
-  </div>
-</main>
+<div class="hud-bottom">
+  <div id="celebrationBanner" class="celebration-banner" hidden></div>
+  <p class="hint-pill" id="hintText">Drag to rotate 360° &middot; Scroll/pinch to zoom &middot; Tap the rose door to come inside</p>
+</div>
 
 <dialog class="panel" id="panel">
   <button class="close" id="closePanel" type="button" aria-label="Close">×</button>
@@ -612,1521 +545,34 @@ button.list-item:hover:not([disabled]) { border-color: var(--accent); transform:
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="float-layer" id="floatLayer" aria-hidden="true"></div>
 
-<script>
-/* ===========================================================
-   SETTINGS: edit everything in here to make it yours
-   =========================================================== */
-const CONFIG = {
-  herName: "Mon Sherry",
-  catName: "Mochi",
-  startYear: 2026,
-  startMonth: 4,
-  startDay: 19,
-
-  // Optional birthday celebration: "MM-DD" (e.g. "08-14"). Leave "" until you want to set it.
-  herBirthday: "",
-
-  // Background music. Leave "" for the built-in music box tune,
-  // or upload an mp3 next to index.html and write its name, e.g. "our-song.mp3"
-  musicFile: "",
-
-  // Sticky note in the living room: a different one each day
-  notes: [
-    "Good morning, future wife.",
-    "You make ordinary days feel like a holiday.",
-    "Drink some water, eat something good, and remember I’m proud of you.",
-    "I still think about the day you said “let’s get married.”",
-    "You’re my favorite notification.",
-    "Thank you for choosing me, every single day.",
-    "Don't forget your dailies. :3"
-  ],
-
-  // Jar of hearts: write as many as you want!
-  reasons: [
-    "The way you pay attention to every details.",
-    "You make me want to be a better person.",
-    "You remember the tiny things I say.",
-    "Your hugs is the best.",
-    "I love you cause you are my baby.",
-    "You said “let’s get married” as a joke, and I haven’t stopped smiling since.",
-    "You’re cute when you’re sleepy.",
-    "You believe in me even when I don’t."
-  ],
-
-  // Letters on the coffee table. "unlock" (year-month-day) locks one until that date.
-  letters: [
-    { emoji: "🌧️", title: "Open when you’re sad",
-      text: "Hey you.\nIt’s okay to have a sad day. You don’t have to fix it right now.\nI’m one message away, always.\n— me" },
-    { emoji: "🌙", title: "Open when you can’t sleep",
-      text: "Close your eyes and imagine me humming badly next to you.\nBreathe in… breathe out…\nGoodnight, my favorite person." },
-    { emoji: "📚", title: "Open when you’re stressed",
-      text: "You’ve handled every hard thing so far. This one too.\nRemember to take a break, because you deserve some rest too." },
-    { emoji: "💍", title: "Open on our anniversary", unlock: "2027-04-19",
-      text: "Happy anniversary! I love you so much." }
-  ],
-
-  // Photo frames. Upload pictures into a "photos" folder next to index.html.
-  // Example: { src: "photos/first-date.jpg", caption: "Our first date" }
-  photos: [],
-
-  // The radio. While this is empty she sees "coming soon".
-  // "link" can be a Spotify or YouTube link (optional). Example:
-  // { title: "Song name", artist: "Artist", note: "Why this song reminds me of you.", link: "" }
-  songs: [],
-
-  // The diary on the bedroom bookshelf: little moments from your story.
-  // Add more like: { date: "Our first date", text: "What happened." }
-  diary: [
-    { date: "19 April", text: "You jokingly said “let’s get married.” I pretended to think about it. (I didn’t need to.)" }
-  ],
-
-  // The bed: goodnight messages (one is picked at random)
-  goodnights: [
-    "Goodnight. I hope you dream of something warm and silly.",
-    "Rest now. Tomorrow’s problems can wait until tomorrow.",
-    "Sleep well, future wife."
-  ],
-
-  mirrorMessage: "Look who’s here: my favorite person in the whole world.",
-  // Shown once she has found everything in the house
-  secretMessage: "You explored every corner of our little house, but there are always more to explore soon, just like us exploring each other every time.",
-
-  // ---- New cozy garden & kitchen extras (customize whenever you like!) ----
-  gardenNote: "Sit here with me for a minute. Just the breeze, the roses, and nowhere else we need to be.",
-  flowerMessage: "Roses for my favorite person, mixed with wildflowers just because every bloom reminds me of you.",
-  initialWishes: [
-    "More slow evenings together.",
-    "A cozy little home of our own someday.",
-    "Always laughing at the smallest things."
-  ],
-  foods: [
-    { emoji: "🍜", name: "Warm ramen night", note: "Extra cozy broth & soft-boiled eggs." },
-    { emoji: "🍣", name: "Sushi date", note: "You get the last salmon piece." },
-    { emoji: "🍝", name: "Creamy pasta", note: "With garlic bread on the side." },
-    { emoji: "🧋", name: "Boba & snacks walk", note: "Sweet treat + holding hands." },
-    { emoji: "🍕", name: "Movie & pizza night", note: "Blanket fort strongly encouraged." },
-    { emoji: "🥘", name: "Homemade dinner", note: "I’ll cook, you pick the playlist." },
-    { emoji: "🍰", name: "Café & dessert run", note: "Two forks, one cake." }
-  ],
-  teaMenu: [
-    { emoji: "🍵", name: "Warm honey chamomile", msg: "Steeping slowly for you. Take a deep breath and relax your shoulders." },
-    { emoji: "🧋", name: "Iced brown sugar milk tea", msg: "Sweetened just the way you like it. Don’t forget some water too!" },
-    { emoji: "☕", name: "Creamy vanilla latte", msg: "A gentle boost for today — I’m rooting for you." },
-    { emoji: "🍫", name: "Hot cocoa with marshmallows", msg: "Extra marshmallows on top, warm hug included." }
-  ],
-  bucketList: [
-    "Watch a sunset together",
-    "Cook a cozy dinner from scratch",
-    "Have a midnight snack & movie marathon",
-    "Take a photo booth strip together",
-    "Stargaze somewhere quiet",
-    "Visit a flower garden in bloom"
-  ]
-};
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './lib/OrbitControls.js';
+import { CONFIG } from './config.js';
+import { createWarmEnvironment } from './textures.js';
+import { buildGardenScene } from './scenes/garden.js';
+import { buildLivingRoom, buildBedroom, buildKitchen } from './scenes/rooms.js';
 
 /* ===========================================================
-   PERSISTENCE (localStorage — remembers her visits!)
+   1. PERSISTENCE (localStorage — remembers her visits!)
    =========================================================== */
 const STORE_KEY = "our-little-house-v2";
 const state = (() => {
   const defaults = {
-    found: [],
-    hugs: 0,
-    pets: 0,
-    wishes: [],
-    bucketDone: [],
-    lampOn: true,
-    todOverride: "auto", // "auto" | "day" | "sunset" | "night"
-    musicOn: true,
-    soundsOn: true,
-    secretShown: false
+    found: [], hugs: 0, pets: 0, wishes: [], bucketDone: [],
+    lampOn: true, todOverride: "auto", musicOn: true, soundsOn: true, secretShown: false
   };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
     return saved ? { ...defaults, ...saved } : defaults;
-  } catch {
-    return defaults;
-  }
+  } catch { return defaults; }
 })();
-function saveState() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
-}
+const saveState = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} };
 
 /* ===========================================================
-   ROOM COLORS (Cozy Indie-Realistic Palette)
+   2. WEB AUDIO SYNTHESIZER (gentle cozy sound effects & music box)
    =========================================================== */
-const ROOMS = {
-  living: {
-    label: "Living room",
-    floor: "#D7A982", floorLine: "#BE8C64", floorHi: "#E5BE99",
-    wallLeft: "#F4E5DA", wallRight: "#FBF1E8", wallCap: "#FFF9F2",
-    trim: "#FFFFFF", curtain: "#C96B7D"
-  },
-  bedroom: {
-    label: "Bedroom",
-    floor: "#CCA081", floorLine: "#B38466", floorHi: "#DBB396",
-    wallLeft: "#EADCE5", wallRight: "#F4EAF0", wallCap: "#FBF5F9",
-    trim: "#FFFBF8", curtain: "#9E7DB3"
-  },
-  kitchen: {
-    label: "Kitchen",
-    floor: "#D6B490", floorLine: "#BC9773", floorHi: "#E3C5A3",
-    wallLeft: "#E1E8DC", wallRight: "#ECF1E7", wallCap: "#F6FAF3",
-    trim: "#FFFDF9", curtain: "#D4886A"
-  }
-};
-
-const C = {
-  ink: "rgba(74, 46, 40, 0.32)",
-  inkSoft: "rgba(74, 46, 40, 0.18)",
-  accent: "#C85B6E",
-  accentSoft: "#E695A4",
-  wood: "#D4A378",
-  woodLight: "#E6BE98",
-  woodDark: "#9E6E4D",
-  woodDeep: "#764E37",
-  sofa: "#C96E7E",
-  sofaSeat: "#D98695",
-  cushionA: "#F4DFC8",
-  cushionB: "#B6C9B0",
-  cabinet: "#CFA082",
-  radio: "#82B2A2",
-  pot: "#C97D63",
-  leaf: "#6E9B6E",
-  leafDark: "#4B7652",
-  leafLight: "#8FBC84",
-  rug: "#F7EDE3",
-  rugLine: "#D99AA5",
-  cat: "#8E838F",
-  catLight: "#DFD7DF",
-  catEar: "#E5A5B2",
-  bedFrame: "#B98569",
-  blanket: "#D68295",
-  blanketFold: "#F5E5D8",
-  sheet: "#FFFBF6",
-  shelf: "#C69573",
-  bear: "#BA875E",
-  counter: "#F4EAE0",
-  counterBase: "#8EA88A",
-  fridge: "#DCE7DF",
-  kettle: "#D9757F"
-};
-
-/* ===========================================================
-   ISOMETRIC MATH HELPERS
-   =========================================================== */
-function makeIso(U, V, H) {
-  const iso = (x, y, z = 0) => [(x - y) * U, (x + y) * V - z * H];
-  const pts = list => list.map(p => iso(p[0], p[1], p[2] || 0).map(n => n.toFixed(1)).join(",")).join(" ");
-  const poly = (list, fill, extra = "") => `<polygon points="${pts(list)}" fill="${fill}" ${extra}/>`;
-  const onRightWall = (y = 0) => `matrix(${U},${V},0,${H},${(-U * y).toFixed(2)},${(V * y).toFixed(2)})`;
-  const onLeftWall  = (x = 0) => `matrix(${U},${-V},0,${H},${(U * x).toFixed(2)},${(V * x).toFixed(2)})`;
-  const onFloor     = (z = 0) => `matrix(${U},${V},${-U},${V},0,${(-H * z).toFixed(2)})`;
-  const box = (x, y, z, w, d, h, color, stroke = C.ink) => {
-    const x2 = x + w, y2 = y + d, t = z + h;
-    const st = stroke ? `stroke="${stroke}" stroke-width="0.7" stroke-linejoin="round"` : "";
-    return poly([[x, y2, z], [x2, y2, z], [x2, y2, t], [x, y2, t]], color, st) +
-           poly([[x2, y, z], [x2, y2, z], [x2, y2, t], [x2, y, t]], shade(color, -0.15), st) +
-           poly([[x, y, t], [x2, y, t], [x2, y2, t], [x, y2, t]], shade(color, 0.16), st);
-  };
-  return { iso, pts, poly, onRightWall, onLeftWall, onFloor, box };
-}
-
-function shade(hex, amount) {
-  const n = parseInt(hex.slice(1), 16);
-  const target = amount < 0 ? 0 : 255, p = Math.abs(amount);
-  const mix = c => Math.round(c + (target - c) * p);
-  return `rgb(${mix(n >> 16)},${mix((n >> 8) & 255)},${mix(n & 255)})`;
-}
-
-const IN = makeIso(34.64, 20, 40);
-const OUT = makeIso(27.5, 15.9, 32);
-
-const heart = (cx, cy, size, fill) =>
-  `<path transform="translate(${cx},${cy}) scale(${size})" d="M0 .9C-1.3 0-.6-1.1 0-.35C.6-1.1 1.3 0 0 .9Z" fill="${fill}"/>`;
-const sparkleMark = (id, x, y) =>
-  `<g class="sparkle-wrap" data-sparkle="${id}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><path class="sparkle" d="M0-10L2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z"/></g>`;
-
-// Detailed botanical helpers for roses & assorted wildflowers
-function roseBloom(cx, cy, r = 5.5, color = "#CC4760") {
-  const light = shade(color, 0.36), dark = shade(color, -0.24);
-  return `<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)})">
-    <circle cx="${(-r * .45).toFixed(1)}" cy="${(r * .25).toFixed(1)}" r="${(r * .75).toFixed(1)}" fill="${dark}"/>
-    <circle cx="${(r * .45).toFixed(1)}" cy="${(r * .22).toFixed(1)}" r="${(r * .72).toFixed(1)}" fill="${color}"/>
-    <circle cx="0" cy="${(-r * .32).toFixed(1)}" r="${(r * .78).toFixed(1)}" fill="${color}"/>
-    <circle cx="0" cy="0" r="${(r * .56).toFixed(1)}" fill="${light}"/>
-    <path d="M${(-r * .3).toFixed(1)} 0 A${(r * .3).toFixed(1)} ${(r * .25).toFixed(1)} 0 1 1 ${(r * .22).toFixed(1)} ${(r * .15).toFixed(1)}" fill="none" stroke="${dark}" stroke-width="0.9" stroke-linecap="round"/>
-  </g>`;
-}
-
-function daisyBloom(cx, cy, r = 4.2, petal = "#FFFDF7", center = "#F2C45A") {
-  let p = "";
-  for (let i = 0; i < 6; i++) {
-    const a = i * Math.PI / 3;
-    p += `<ellipse cx="${(Math.cos(a) * r * .72).toFixed(1)}" cy="${(Math.sin(a) * r * .55).toFixed(1)}" rx="${(r * .52).toFixed(1)}" ry="${(r * .32).toFixed(1)}" fill="${petal}" transform="rotate(${(i * 60).toFixed(0)})"/>`;
-  }
-  return `<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)})">${p}<circle r="${(r * .38).toFixed(1)}" fill="${center}"/></g>`;
-}
-
-function lavenderSpike(cx, cy, h = 15, tilt = 0) {
-  let buds = "";
-  for (let i = 0; i < 5; i++) {
-    const y = -h * 0.45 - i * (h * 0.13);
-    const col = i % 2 ? "#9B83C7" : "#B59DE0";
-    buds += `<ellipse cx="${(i % 2 ? -1.4 : 1.4)}" cy="${y.toFixed(1)}" rx="2.1" ry="1.4" fill="${col}"/>`;
-  }
-  return `<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) rotate(${tilt})">
-    <line x1="0" y1="0" x2="0" y2="${(-h).toFixed(1)}" stroke="#5A7D56" stroke-width="1.2"/>
-    ${buds}
-  </g>`;
-}
-
-function flowerCluster(x, y, z = 0, style = "mixed") {
-  const [cx, cy] = OUT.iso(x, y, z);
-  const roses = ["#C94860", "#E57D93", "#F0A48F", "#FBF0E4"];
-  let s = `<g class="sway-base" style="animation-delay:${(-((x * 1.3 + y) % 4)).toFixed(2)}s">`;
-  // Soft leaf cushion
-  s += `<ellipse cx="${cx.toFixed(1)}" cy="${(cy + 2).toFixed(1)}" rx="15" ry="7" fill="rgba(45,65,42,0.18)"/>`;
-  s += `<ellipse cx="${(cx - 6).toFixed(1)}" cy="${(cy - 3).toFixed(1)}" rx="10" ry="6" fill="#517C54"/>`;
-  s += `<ellipse cx="${(cx + 6).toFixed(1)}" cy="${(cy - 2).toFixed(1)}" rx="10" ry="6" fill="#689566"/>`;
-  s += `<ellipse cx="${cx.toFixed(1)}" cy="${(cy - 6).toFixed(1)}" rx="9" ry="5.5" fill="#7FAE78"/>`;
-
-  if (style === "roses") {
-    s += roseBloom(cx - 7, cy - 8, 5.2, roses[0]);
-    s += roseBloom(cx + 6, cy - 7, 4.8, roses[1]);
-    s += roseBloom(cx, cy - 12, 5.6, roses[2]);
-    s += roseBloom(cx - 1, cy - 3, 4.2, roses[3]);
-  } else if (style === "wild") {
-    s += lavenderSpike(cx - 8, cy - 3, 16, -10);
-    s += lavenderSpike(cx - 3, cy - 4, 18, -3);
-    s += daisyBloom(cx + 6, cy - 9, 4.2, "#FFFDF7", "#F2C45A");
-    s += daisyBloom(cx + 1, cy - 4, 3.6, "#A6C9EE", "#FFE68A");
-    s += daisyBloom(cx + 10, cy - 4, 3.3, "#F9D66B", "#D98A3A");
-  } else {
-    // Mixed roses + assorted wildflowers!
-    s += lavenderSpike(cx - 9, cy - 2, 15, -12);
-    s += roseBloom(cx - 2, cy - 10, 5.2, roses[Math.floor((x + y) % roses.length)]);
-    s += roseBloom(cx + 7, cy - 7, 4.6, roses[Math.floor((x * 2 + y) % roses.length)]);
-    s += daisyBloom(cx - 6, cy - 5, 3.6, "#FFFDF7", "#F2C45A");
-    s += daisyBloom(cx + 3, cy - 3, 3.2, "#9EC4EA", "#FFF5B8");
-    s += `<circle cx="${(cx + 10).toFixed(1)}" cy="${(cy - 10).toFixed(1)}" r="2.6" fill="#F4C95D"/>`;
-  }
-  return s + `</g>`;
-}
-
-/* ===========================================================
-   OUTSIDE DIORAMA: ISOMETRIC COTTAGE, MINI GARDEN, POND & GAZEBO
-   =========================================================== */
-function buildGarden() {
-  const { iso, pts, poly, onRightWall, onLeftWall, onFloor, box } = OUT;
-  let s = `<defs>
-    <linearGradient id="lawnGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#A8C88E"/><stop offset="55%" stop-color="#8CB578"/><stop offset="100%" stop-color="#76A068"/>
-    </linearGradient>
-    <linearGradient id="pondGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop id="pondStop1" offset="0%" stop-color="#87C9CE"/><stop id="pondStop2" offset="100%" stop-color="#4D8FA0"/>
-    </linearGradient>
-    <linearGradient id="roofGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#CF7A78"/><stop offset="100%" stop-color="#B05B5D"/>
-    </linearGradient>
-    <linearGradient id="gazeboRoofGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#C88B72"/><stop offset="100%" stop-color="#9E624E"/>
-    </linearGradient>
-    <linearGradient id="stuccoFront" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#FDF5EA"/><stop offset="100%" stop-color="#EFE0CE"/>
-    </linearGradient>
-    <linearGradient id="stuccoSide" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#EAD8C5"/><stop offset="100%" stop-color="#D7C1AB"/>
-    </linearGradient>
-    <radialGradient id="gardenWarm">
-      <stop offset="0%" stop-color="#FFD17E" stop-opacity="0.88"/>
-      <stop offset="55%" stop-color="#FFBC66" stop-opacity="0.32"/>
-      <stop offset="100%" stop-color="#FFB85C" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="doorWarmSpill">
-      <stop offset="0%" stop-color="#FFE4A3" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#FFBE6B" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="gardenNightVignette" cx="50%" cy="54%" r="52%">
-      <stop offset="0%" stop-color="#211942" stop-opacity="1"/>
-      <stop offset="72%" stop-color="#211942" stop-opacity="0.88"/>
-      <stop offset="100%" stop-color="#211942" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="gardenSunsetVignette" cx="50%" cy="54%" r="52%">
-      <stop offset="0%" stop-color="#7A3628" stop-opacity="1"/>
-      <stop offset="72%" stop-color="#7A3628" stop-opacity="0.75"/>
-      <stop offset="100%" stop-color="#7A3628" stop-opacity="0"/>
-    </radialGradient>
-  </defs>`;
-
-  const sparkles = [];
-  const addSparkle = (id, pt) => sparkles.push(sparkleMark(id, pt[0], pt[1]));
-
-  // 1. Floating isometric garden island base (soil + mossy stone rim + lush lawn)
-  const islandTop = [[0, 0, 0], [14, 0, 0], [14, 14, 0], [0, 14, 0]];
-  s += poly([[0, 14, 0], [14, 14, 0], [14, 14, -1.05], [0, 14, -1.05]], "#9F7B63", `stroke="${C.ink}" stroke-width="0.9"`);
-  s += poly([[14, 0, 0], [14, 14, 0], [14, 14, -1.05], [14, 0, -1.05]], "#84624D", `stroke="${C.ink}" stroke-width="0.9"`);
-  s += poly([[0, 14, 0], [14, 14, 0], [14, 14, -0.26], [0, 14, -0.26]], "#6D935E");
-  s += poly([[14, 0, 0], [14, 14, 0], [14, 14, -0.26], [14, 0, -0.26]], "#5B7E4F");
-  s += poly(islandTop, "url(#lawnGrad)", `stroke="${C.ink}" stroke-width="0.9"`);
-
-  // Subtle sunlit grass patches & garden lawn texture
-  s += `<g transform="${onFloor(0)}" opacity="0.22">
-    <ellipse cx="4.5" cy="9.5" rx="3.2" ry="2.2" fill="#C9E3A6"/>
-    <ellipse cx="10.2" cy="4.2" rx="2.6" ry="2.0" fill="#C9E3A6"/>
-    <ellipse cx="6.2" cy="12.2" rx="2.4" ry="1.3" fill="#B8D796"/>
-  </g>`;
-
-  // 2. Winding flagstone stepping path (door -> center -> gazebo & front entrance)
-  const stones = [
-    [4.9, 7.2, 0.56, 0.36], [5.1, 8.05, 0.52, 0.34], [5.5, 8.95, 0.56, 0.36],
-    [5.85, 9.85, 0.54, 0.36], [6.25, 10.75, 0.55, 0.36], [6.7, 11.65, 0.54, 0.36],
-    [7.2, 12.55, 0.58, 0.38],
-    // Branch to gazebo
-    [4.65, 9.75, 0.44, 0.3], [3.95, 10.1, 0.42, 0.3],
-    // Branch toward pond
-    [6.75, 9.35, 0.42, 0.28], [7.55, 9.0, 0.44, 0.3]
-  ];
-  s += `<g transform="${onFloor(0.01)}">`;
-  stones.forEach(([sx, sy, rx, ry], i) => {
-    const col = i % 2 ? "#E5D8C7" : "#D9C9B6";
-    s += `<ellipse cx="${sx}" cy="${sy}" rx="${rx}" ry="${ry}" fill="${col}" stroke="rgba(96,74,58,0.35)" stroke-width="0.06"/>`;
-  });
-  s += `</g>`;
-
-  // 3. Rustic wooden back garden fence (back-right & back-left edges)
-  for (let fx = 8.4; fx <= 13.0; fx += 1.15) {
-    s += box(fx, 0.55, 0, 0.16, 0.16, 1.05, C.wood);
-  }
-  s += box(8.35, 0.58, 0.72, 4.85, 0.1, 0.13, C.woodLight);
-  s += box(8.35, 0.58, 0.32, 4.85, 0.1, 0.13, C.woodLight);
-  for (let fy = 5.9; fy <= 8.2; fy += 1.1) {
-    s += box(0.55, fy, 0, 0.16, 0.16, 1.05, C.wood);
-  }
-  s += box(0.58, 5.85, 0.72, 0.1, 2.5, 0.13, C.woodLight);
-  s += box(0.58, 5.85, 0.32, 0.1, 2.5, 0.13, C.woodLight);
-
-  // Back garden flower clusters along the fence
-  s += flowerCluster(9.1, 1.25, 0, "roses");
-  s += flowerCluster(10.6, 1.2, 0, "wild");
-  s += flowerCluster(12.2, 1.35, 0, "mixed");
-  s += flowerCluster(12.6, 2.9, 0, "roses");
-  s += flowerCluster(1.2, 6.9, 0, "wild");
-
-  // 4. Two lush flowering cottage trees (framing left eaves & back-right behind pond!)
-  function gardenTree(gx, gy, sc = 1) {
-    const [tx, ty] = iso(gx, gy, 0);
-    return `<g>
-      <ellipse cx="${(tx + 6 * sc).toFixed(1)}" cy="${(ty + 4 * sc).toFixed(1)}" rx="${(36 * sc).toFixed(1)}" ry="${(15 * sc).toFixed(1)}" fill="rgba(42,60,38,0.16)"/>
-      <path d="M${(tx - 5 * sc).toFixed(1)} ${(ty + 2).toFixed(1)} Q${(tx - 3 * sc).toFixed(1)} ${(ty - 26 * sc).toFixed(1)} ${(tx - 7 * sc).toFixed(1)} ${(ty - 52 * sc).toFixed(1)} L${(tx + 6 * sc).toFixed(1)} ${(ty - 52 * sc).toFixed(1)} Q${(tx + 3 * sc).toFixed(1)} ${(ty - 24 * sc).toFixed(1)} ${(tx + 7 * sc).toFixed(1)} ${(ty + 2).toFixed(1)}Z" fill="#8B634B" stroke="${C.ink}" stroke-width="0.9"/>
-      <g class="sway-base" style="animation-duration:${(5.5 + sc).toFixed(1)}s">
-        <circle cx="${(tx - 20 * sc).toFixed(1)}" cy="${(ty - 64 * sc).toFixed(1)}" r="${(23 * sc).toFixed(1)}" fill="#5B885E"/>
-        <circle cx="${(tx + 16 * sc).toFixed(1)}" cy="${(ty - 66 * sc).toFixed(1)}" r="${(21 * sc).toFixed(1)}" fill="#649164"/>
-        <circle cx="${(tx - 2 * sc).toFixed(1)}" cy="${(ty - 84 * sc).toFixed(1)}" r="${(25 * sc).toFixed(1)}" fill="#77A572"/>
-        <circle cx="${(tx - 12 * sc).toFixed(1)}" cy="${(ty - 77 * sc).toFixed(1)}" r="${(14 * sc).toFixed(1)}" fill="#8BB77E"/>
-        <circle cx="${(tx + 10 * sc).toFixed(1)}" cy="${(ty - 80 * sc).toFixed(1)}" r="${(13 * sc).toFixed(1)}" fill="#8BB77E"/>
-        ${roseBloom(tx - 15 * sc, ty - 70 * sc, 3.4 * sc, "#F4B4C2")}
-        ${roseBloom(tx + 8 * sc, ty - 79 * sc, 3.2 * sc, "#F9D6DD")}
-        ${roseBloom(tx - 1 * sc, ty - 93 * sc, 3.3 * sc, "#E88296")}
-        ${roseBloom(tx + 18 * sc, ty - 63 * sc, 3.0 * sc, "#FBF0E4")}
-      </g>
-    </g>`;
-  }
-  // Back-right flowering tree framing the pond & cottage gable
-  s += gardenTree(11.3, 2.75, 1.05);
-  // Left flowering tree peeking warmly beside the cottage roof & gazebo
-  s += gardenTree(0.9, 5.15, 0.92);
-
-  // 5. THE COZY ISOMETRIC COTTAGE (x: 2.0..7.8, y: 0.9..5.6, z: 0..3.6)
-  // Soft cast shadow on lawn
-  s += poly([[2.0, 5.6, 0.01], [7.8, 5.6, 0.01], [8.8, 6.6, 0.01], [3.0, 6.6, 0.01]], "rgba(44,58,38,0.16)");
-  s += poly([[7.8, 0.9, 0.01], [8.9, 1.9, 0.01], [8.9, 6.6, 0.01], [7.8, 5.6, 0.01]], "rgba(44,58,38,0.16)");
-
-  // Stone foundation
-  s += box(1.95, 0.85, 0, 5.9, 4.8, 0.52, "#B9ACA0");
-  // Main cream stucco walls
-  s += poly([[2.0, 5.6, 0.5], [7.8, 5.6, 0.5], [7.8, 5.6, 3.6], [2.0, 5.6, 3.6]], "url(#stuccoFront)", `stroke="${C.ink}" stroke-width="0.9"`);
-  s += poly([[7.8, 0.9, 0.5], [7.8, 5.6, 0.5], [7.8, 5.6, 3.6], [7.8, 0.9, 3.6]], "url(#stuccoSide)", `stroke="${C.ink}" stroke-width="0.9"`);
-  // Front-right gable triangle wall
-  s += poly([[7.8, 0.9, 3.58], [7.8, 5.6, 3.58], [7.8, 3.25, 6.1]], "url(#stuccoSide)", `stroke="${C.ink}" stroke-width="0.9"`);
-
-  // Timber-frame corner beams & eaves trim
-  s += poly([[2.0, 5.6, 0.5], [2.24, 5.6, 0.5], [2.24, 5.6, 3.6], [2.0, 5.6, 3.6]], C.woodDark);
-  s += poly([[7.58, 5.6, 0.5], [7.8, 5.6, 0.5], [7.8, 5.6, 3.6], [7.58, 5.6, 3.6]], C.woodDark);
-  s += poly([[7.8, 5.38, 0.5], [7.8, 5.6, 0.5], [7.8, 5.6, 3.6], [7.8, 5.38, 3.6]], C.woodDeep);
-  s += poly([[7.8, 0.9, 0.5], [7.8, 1.12, 0.5], [7.8, 1.12, 3.6], [7.8, 0.9, 3.6]], C.woodDeep);
-  s += poly([[2.0, 5.6, 3.38], [7.8, 5.6, 3.38], [7.8, 5.6, 3.6], [2.0, 5.6, 3.6]], C.woodDark);
-  s += poly([[7.8, 0.9, 3.42], [7.8, 5.6, 3.42], [7.8, 5.6, 3.62], [7.8, 0.9, 3.62]], C.woodDeep);
-
-  // Side wall (x = 7.8) cottage window + attic round heart-window + climbing roses
-  s += `<g transform="${onLeftWall(7.8)}">
-    <!-- Main side window -->
-    <rect x="-4.1" y="-2.8" width="1.65" height="1.5" rx="0.12" fill="#FFE6AE" class="cottage-win" stroke="${C.woodDeep}" stroke-width="0.12"/>
-    <line x1="-3.28" y1="-2.8" x2="-3.28" y2="-1.3" stroke="#FFF8EC" stroke-width="0.09"/>
-    <line x1="-4.1" y1="-2.05" x2="-2.45" y2="-2.05" stroke="#FFF8EC" stroke-width="0.09"/>
-    <!-- Shutters -->
-    <rect x="-4.55" y="-2.82" width="0.4" height="1.54" rx="0.05" fill="#7D9D7C" stroke="${C.ink}" stroke-width="0.04"/>
-    <rect x="-2.4" y="-2.82" width="0.4" height="1.54" rx="0.05" fill="#7D9D7C" stroke="${C.ink}" stroke-width="0.04"/>
-    <!-- Window flowerbox -->
-    <rect x="-4.22" y="-1.32" width="1.88" height="0.34" rx="0.06" fill="${C.woodDark}"/>
-    <circle cx="-3.9" cy="-1.42" r="0.18" fill="#5D8C5B"/><circle cx="-3.4" cy="-1.48" r="0.2" fill="#73A36D"/>
-    <circle cx="-2.9" cy="-1.44" r="0.19" fill="#5D8C5B"/><circle cx="-2.6" cy="-1.4" r="0.16" fill="#73A36D"/>
-    <circle cx="-3.75" cy="-1.52" r="0.12" fill="#D9536A"/><circle cx="-3.25" cy="-1.58" r="0.11" fill="#FFF8E8"/>
-    <circle cx="-2.8" cy="-1.52" r="0.12" fill="#F29EB0"/>
-    <!-- Round attic gable window -->
-    <circle cx="-3.25" cy="-4.55" r="0.52" fill="#FFE6AE" class="cottage-win" stroke="${C.woodDeep}" stroke-width="0.11"/>
-    ${heart(-3.25, -4.55, 0.24, "#C85B6E")}
-  </g>`;
-
-  // Front wall (y = 5.6) flanking cottage windows with shutters & flowerboxes
-  s += `<g transform="${onRightWall(5.6)}">
-    <!-- Left front window -->
-    <rect x="2.52" y="-2.75" width="1.05" height="1.35" rx="0.1" fill="#FFE6AE" class="cottage-win" stroke="${C.woodDark}" stroke-width="0.11"/>
-    <line x1="3.04" y1="-2.75" x2="3.04" y2="-1.4" stroke="#FFFBF4" stroke-width="0.08"/>
-    <line x1="2.52" y1="-2.08" x2="3.57" y2="-2.08" stroke="#FFFBF4" stroke-width="0.08"/>
-    <rect x="2.24" y="-2.77" width="0.26" height="1.38" rx="0.04" fill="#82A381"/>
-    <rect x="3.59" y="-2.77" width="0.26" height="1.38" rx="0.04" fill="#82A381"/>
-    <rect x="2.44" y="-1.4" width="1.22" height="0.28" rx="0.05" fill="${C.woodDark}"/>
-    <circle cx="2.7" cy="-1.48" r="0.14" fill="#639260"/><circle cx="3.05" cy="-1.52" r="0.16" fill="#77A870"/><circle cx="3.38" cy="-1.48" r="0.14" fill="#639260"/>
-    <circle cx="2.78" cy="-1.54" r="0.1" fill="#D55068"/><circle cx="3.12" cy="-1.58" r="0.1" fill="#F9E18B"/><circle cx="3.38" cy="-1.52" r="0.09" fill="#F29EB0"/>
-
-    <!-- Right front window -->
-    <rect x="6.24" y="-2.75" width="1.05" height="1.35" rx="0.1" fill="#FFE6AE" class="cottage-win" stroke="${C.woodDark}" stroke-width="0.11"/>
-    <line x1="6.76" y1="-2.75" x2="6.76" y2="-1.4" stroke="#FFFBF4" stroke-width="0.08"/>
-    <line x1="6.24" y1="-2.08" x2="7.29" y2="-2.08" stroke="#FFFBF4" stroke-width="0.08"/>
-    <rect x="5.96" y="-2.77" width="0.26" height="1.38" rx="0.04" fill="#82A381"/>
-    <rect x="7.31" y="-2.77" width="0.26" height="1.38" rx="0.04" fill="#82A381"/>
-    <rect x="6.16" y="-1.4" width="1.22" height="0.28" rx="0.05" fill="${C.woodDark}"/>
-    <circle cx="6.42" cy="-1.48" r="0.14" fill="#639260"/><circle cx="6.77" cy="-1.52" r="0.16" fill="#77A870"/><circle cx="7.1" cy="-1.48" r="0.14" fill="#639260"/>
-    <circle cx="6.5" cy="-1.54" r="0.1" fill="#F29EB0"/><circle cx="6.82" cy="-1.58" r="0.1" fill="#FFFDF4"/><circle cx="7.08" cy="-1.52" r="0.1" fill="#D55068"/>
-  </g>`;
-
-  // Pitched terracotta-rose shingled roof (overhanging walls cleanly)
-  const rLeft = [[1.55, 3.25, 6.25], [8.25, 3.25, 6.25], [8.25, 6.08, 3.42], [1.55, 6.08, 3.42]];
-  // Back roof trim thickness along front-right gable edge
-  s += poly([[8.25, 0.45, 3.42], [8.25, 3.25, 6.25], [8.25, 3.25, 6.02], [8.25, 0.45, 3.22]], "#7D4842");
-  s += poly([[8.25, 3.25, 6.25], [8.25, 6.08, 3.42], [8.25, 6.08, 3.22], [8.25, 3.25, 6.02]], "#7D4842");
-  // Main sunlit front roof plane
-  s += poly(rLeft, "url(#roofGrad)", `stroke="${C.ink}" stroke-width="0.95"`);
-  // Subtle shingle courses on the roof slope
-  for (let row = 1; row <= 5; row++) {
-    const t = row / 6;
-    const ry = 3.25 + (6.08 - 3.25) * t;
-    const rz = 6.25 + (3.42 - 6.25) * t;
-    const [p1x, p1y] = iso(1.62, ry, rz);
-    const [p2x, p2y] = iso(8.18, ry, rz);
-    s += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="rgba(90,38,40,0.22)" stroke-width="1.1"/>`;
-  }
-  // Roof ridge cap
-  {
-    const [rx1, ry1] = iso(1.5, 3.25, 6.28), [rx2, ry2] = iso(8.3, 3.25, 6.28);
-    s += `<line x1="${rx1.toFixed(1)}" y1="${ry1.toFixed(1)}" x2="${rx2.toFixed(1)}" y2="${ry2.toFixed(1)}" stroke="#8B4B4A" stroke-width="4.5" stroke-linecap="round"/>`;
-  }
-  // Front eaves fascia
-  s += poly([[1.55, 6.08, 3.42], [8.25, 6.08, 3.42], [8.25, 6.08, 3.22], [1.55, 6.08, 3.22]], "#935052");
-
-  // Brick chimney + gentle curling smoke!
-  s += box(6.05, 1.85, 4.75, 0.85, 0.85, 2.15, "#B66F63");
-  s += box(5.95, 1.75, 6.85, 1.05, 1.05, 0.22, "#9A5B50");
-  {
-    const [smx, smy] = iso(6.48, 2.28, 7.15);
-    s += `<g opacity="0.85">
-      <circle class="chimney-smoke" cx="${smx.toFixed(1)}" cy="${smy.toFixed(1)}" r="7" fill="#FFFDF9"/>
-      <circle class="chimney-smoke" style="animation-delay:-1.8s" cx="${(smx + 3).toFixed(1)}" cy="${(smy - 4).toFixed(1)}" r="9" fill="#FFFDF9"/>
-      <circle class="chimney-smoke" style="animation-delay:-3.6s" cx="${(smx - 2).toFixed(1)}" cy="${(smy - 2).toFixed(1)}" r="8" fill="#FFFDF9"/>
-    </g>`;
-  }
-
-  // Wooden porch steps & welcome mat in front of the door
-  s += box(3.8, 5.6, 0, 2.2, 0.85, 0.28, C.wood);
-  s += box(4.05, 6.45, 0, 1.7, 0.45, 0.14, C.woodLight);
-  s += `<g transform="${onFloor(0.29)}">
-    <rect x="4.35" y="5.78" width="1.1" height="0.54" rx="0.08" fill="#C48863" stroke="${C.woodDeep}" stroke-width="0.05"/>
-    ${heart(4.9, 6.05, 0.14, "#FFF5EC")}
-  </g>`;
-
-  // 6. THE INVITING ROSE-DRAPED FRONT DOOR (interactive centerpiece!)
-  const [doorCx, doorCy] = iso(4.9, 5.6, 1.6);
-  const [spillX, spillY] = iso(4.9, 6.1, 0.3);
-  s += `<g class="door-spot" id="frontDoorSpot" tabindex="0" role="button" aria-label="Open the rose-draped front door to come inside">
-    <circle class="hit" cx="${doorCx.toFixed(1)}" cy="${(doorCy + 6).toFixed(1)}" r="54"/>
-    <!-- Warm light spilling onto porch steps when hovered/opened -->
-    <ellipse class="door-glow-spill" cx="${spillX.toFixed(1)}" cy="${spillY.toFixed(1)}" rx="52" ry="24" fill="url(#doorWarmSpill)"/>
-    <g transform="${onRightWall(5.6)}">
-      <!-- Doorway warm interior glow -->
-      <path d="M4.22 -0.28 V-2.18 A0.68 0.68 0 0 1 5.58 -2.18 V-0.28Z" fill="#FFF1CB"/>
-      <!-- Arched Oak Front Door (pivots open!) -->
-      <g class="door-leaf">
-        <path d="M4.22 -0.28 V-2.18 A0.68 0.68 0 0 1 5.58 -2.18 V-0.28Z" fill="#A45E4C" stroke="#6B3A2E" stroke-width="0.08"/>
-        <!-- Subtle vertical wood planks -->
-        <line x1="4.65" y1="-0.3" x2="4.65" y2="-2.76" stroke="rgba(75,35,28,0.28)" stroke-width="0.05"/>
-        <line x1="5.15" y1="-0.3" x2="5.15" y2="-2.76" stroke="rgba(75,35,28,0.28)" stroke-width="0.05"/>
-        <!-- Glowing heart-shaped leaded windowpane -->
-        <circle cx="4.9" cy="-2.05" r="0.33" fill="#FFE5A5" stroke="#6B3A2E" stroke-width="0.07"/>
-        ${heart(4.9, -2.04, 0.16, "#C85B6E")}
-        <!-- Brass doorknob & iron hinges -->
-        <circle cx="5.36" cy="-1.25" r="0.09" fill="#F2C86B" stroke="#7D5A22" stroke-width="0.03"/>
-        <rect x="4.22" y="-1.95" width="0.28" height="0.08" rx="0.02" fill="#5A3C35"/>
-        <rect x="4.22" y="-0.85" width="0.28" height="0.08" rx="0.02" fill="#5A3C35"/>
-      </g>
-      <!-- Carved arch frame -->
-      <path d="M4.18 -0.28 V-2.18 A0.72 0.72 0 0 1 5.62 -2.18 V-0.28" fill="none" stroke="#FFF8EE" stroke-width="0.12"/>
-    </g>`;
-
-  // Lush rose-covered wooden trellis arch framing the front door!
-  const archLeft = iso(3.98, 5.75, 0.3), archLeftTop = iso(3.98, 5.75, 2.55);
-  const archMid = iso(4.9, 5.75, 3.25);
-  const archRight = iso(5.82, 5.75, 0.3), archRightTop = iso(5.82, 5.75, 2.55);
-  s += `<path d="M${archLeft[0].toFixed(1)} ${archLeft[1].toFixed(1)} L${archLeftTop[0].toFixed(1)} ${archLeftTop[1].toFixed(1)} Q${archMid[0].toFixed(1)} ${(archMid[1] - 14).toFixed(1)} ${archRightTop[0].toFixed(1)} ${archRightTop[1].toFixed(1)} L${archRight[0].toFixed(1)} ${archRight[1].toFixed(1)}" fill="none" stroke="#8F6248" stroke-width="3.6" stroke-linecap="round"/>`;
-  // Climbing vine leaves & abundant roses + wildflowers hugging the arch!
-  const archPts = [
-    [3.98, 5.78, 0.9, "#C94860"], [3.95, 5.78, 1.55, "#E88296"], [4.02, 5.78, 2.25, "#FBF0E4"],
-    [4.32, 5.78, 2.75, "#C94860"], [4.68, 5.78, 3.05, "#F2A592"], [5.12, 5.78, 3.05, "#E88296"],
-    [5.48, 5.78, 2.75, "#C94860"], [5.78, 5.78, 2.25, "#FBF0E4"], [5.84, 5.78, 1.55, "#C94860"],
-    [5.82, 5.78, 0.9, "#E88296"]
-  ];
-  archPts.forEach(([ax, ay, az, col], i) => {
-    const [px, py] = iso(ax, ay, az);
-    s += `<ellipse cx="${(px - 4).toFixed(1)}" cy="${(py + 2).toFixed(1)}" rx="6.5" ry="4" fill="${i % 2 ? '#548257' : '#6A9968'}" transform="rotate(${i * 22} ${px.toFixed(1)} ${py.toFixed(1)})"/>`;
-    s += `<ellipse cx="${(px + 4).toFixed(1)}" cy="${(py - 2).toFixed(1)}" rx="5.5" ry="3.5" fill="#7EAC77" transform="rotate(${-i * 18} ${px.toFixed(1)} ${py.toFixed(1)})"/>`;
-    s += roseBloom(px, py, i === 3 || i === 6 ? 5.2 : 4.5, col);
-    if (i === 1 || i === 5 || i === 8) s += daisyBloom(px + (i === 5 ? 6 : -6), py + 4, 2.8, "#FFFDF7", "#F2C45A");
-  });
-  // Crisp readable wooden nameplate perched cleanly above the rose arch
-  const [sgX, sgY] = iso(4.9, 5.82, 3.65);
-  s += `<g transform="translate(${sgX.toFixed(1)},${(sgY - 2).toFixed(1)})">
-    <rect x="-44" y="-12" width="88" height="22" rx="11" fill="#FFF9F0" stroke="${C.woodDark}" stroke-width="1.6"/>
-    <text id="gardenSign" x="0" y="3.5" font-size="14.5" font-weight="700" text-anchor="middle" class="hand" fill="#9A3E50"></text>
-  </g>`;
-  // Hanging porch lantern right beside the door
-  const [plx, ply] = iso(5.88, 5.85, 2.45);
-  s += `<line x1="${plx.toFixed(1)}" y1="${(ply - 8).toFixed(1)}" x2="${plx.toFixed(1)}" y2="${ply.toFixed(1)}" stroke="#5A423A" stroke-width="1.3"/>
-    <rect x="${(plx - 4.5).toFixed(1)}" y="${ply.toFixed(1)}" width="9" height="11" rx="2" fill="#FFE7A6" stroke="#6B4C3E" stroke-width="1.2"/>`;
-  s += `</g>`; // end door-spot
-
-  // Flanking terracotta rose pots & lush cottage front flowerbeds
-  const potPos = [[3.72, 6.28], [6.08, 6.28]];
-  potPos.forEach(([px, py]) => {
-    const [sx, sy] = iso(px, py, 0.15);
-    s += `<path d="M${sx - 8} ${sy - 11} L${sx + 8} ${sy - 11} L${sx + 6} ${sy + 2} L${sx - 6} ${sy + 2}Z" fill="${C.pot}" stroke="${C.ink}" stroke-width="0.8"/>`;
-    s += `<ellipse cx="${sx}" cy="${sy - 11}" rx="8.5" ry="3" fill="${shade(C.pot, 0.15)}"/>`;
-    s += `<ellipse cx="${sx}" cy="${sy - 15}" rx="10" ry="6" fill="#5D8C5B"/>`;
-    s += roseBloom(sx - 4, sy - 19, 4.3, "#C94860");
-    s += roseBloom(sx + 4, sy - 17, 4.0, "#F5B8C4");
-    s += daisyBloom(sx, sy - 13, 2.9, "#FFFDF7", "#F2C45A");
-  });
-
-  // Interactive flowerbed cluster flanking the front cottage wall & path
-  const [flX, flY] = iso(2.8, 6.45, 0.3);
-  s += `<g class="spot" data-spot="flowers" tabindex="0" role="button" aria-label="Cottage rose and wildflower garden">
-    <circle class="hit" cx="${flX.toFixed(1)}" cy="${flY.toFixed(1)}" r="38"/>
-    ${flowerCluster(2.35, 6.25, 0, "roses")}
-    ${flowerCluster(3.15, 6.55, 0, "mixed")}
-    ${flowerCluster(7.05, 6.35, 0, "roses")}
-    ${flowerCluster(8.3, 4.85, 0, "mixed")}
-    ${flowerCluster(8.45, 3.35, 0, "wild")}
-  </g>`;
-  addSparkle("flowers", iso(2.55, 6.3, 1.35));
-
-  // 7. THE TRANQUIL KOI POND (right-front garden, interactive!)
-  const [pondX, pondY] = iso(10.8, 7.8, 0);
-  s += `<g class="spot" data-spot="pond" tabindex="0" role="button" aria-label="Wishing koi pond">
-    <circle class="hit" cx="${pondX.toFixed(1)}" cy="${pondY.toFixed(1)}" r="64"/>
-    <g transform="${onFloor(0.02)}">
-      <defs><clipPath id="pondClip"><ellipse cx="10.8" cy="7.8" rx="2.24" ry="1.92"/></clipPath></defs>
-      <!-- Mossy pebble rim -->
-      <ellipse cx="10.8" cy="7.8" rx="2.55" ry="2.25" fill="#A9A295" stroke="rgba(70,60,50,0.35)" stroke-width="0.08"/>
-      <!-- Water basin -->
-      <ellipse cx="10.8" cy="7.8" rx="2.28" ry="1.96" fill="url(#pondGrad)"/>
-      <g clip-path="url(#pondClip)">
-        <!-- Shimmering sky reflection highlight -->
-        <ellipse cx="10.25" cy="7.3" rx="1.15" ry="0.62" fill="#FFFFFF" opacity="0.22"/>
-        <!-- Animated concentric water ripples -->
-        <ellipse class="ripple" cx="10.9" cy="7.9" rx="0.72" ry="0.58" fill="none" stroke="#FFFFFF" stroke-width="0.06"/>
-        <ellipse class="ripple" style="animation-delay:-2.2s" cx="10.3" cy="8.3" rx="0.56" ry="0.45" fill="none" stroke="#FFFFFF" stroke-width="0.05"/>
-        <!-- Two little gliding koi fish (clipped cleanly inside pond!) -->
-        <g class="koi-a">
-          <ellipse cx="10.3" cy="7.6" rx="0.34" ry="0.14" fill="#F07B4B" transform="rotate(-18 10.3 7.6)"/>
-          <circle cx="10.22" cy="7.57" r="0.09" fill="#FFFDF8"/>
-          <path d="M10.58 7.7 L10.82 7.64 L10.75 7.84Z" fill="#F07B4B"/>
-        </g>
-        <g class="koi-b">
-          <ellipse cx="11.35" cy="8.35" rx="0.32" ry="0.13" fill="#FFF6EC" transform="rotate(24 11.35 8.35)"/>
-          <circle cx="11.28" cy="8.32" r="0.09" fill="#E36452"/>
-          <path d="M11.62 8.46 L11.82 8.58 L11.72 8.38Z" fill="#FFF6EC"/>
-        </g>
-      </g>
-      <!-- Lily pads & blooming pink lotus -->
-      <path d="M9.6 8.2 A0.48 0.42 0 1 1 9.95 8.52 L9.72 8.22Z" fill="#5D9460" stroke="#427048" stroke-width="0.04"/>
-      <path d="M11.65 7.05 A0.44 0.38 0 1 1 11.98 7.32 L11.75 7.05Z" fill="#69A16B" stroke="#427048" stroke-width="0.04"/>
-      <path d="M10.85 9.05 A0.36 0.32 0 1 1 11.12 9.28 L10.92 9.06Z" fill="#5D9460"/>
-      <!-- River stones around edge -->
-      <ellipse cx="8.65" cy="7.1" rx="0.42" ry="0.28" fill="#B5AFA2"/>
-      <ellipse cx="9.15" cy="6.25" rx="0.48" ry="0.32" fill="#9E978B"/>
-      <ellipse cx="12.65" cy="6.5" rx="0.45" ry="0.3" fill="#AEA89B"/>
-      <ellipse cx="12.95" cy="8.35" rx="0.46" ry="0.3" fill="#9C9588"/>
-      <ellipse cx="9.75" cy="9.65" rx="0.44" ry="0.28" fill="#B5AFA2"/>
-      <ellipse cx="11.8" cy="9.45" rx="0.52" ry="0.32" fill="#A59E92"/>
-    </g>
-    <!-- Pink lotus on lily pad -->
-    ${(() => {
-      const [lx, ly] = iso(11.72, 7.12, 0.08);
-      return roseBloom(lx, ly, 4.2, "#F298B0");
-    })()}
-    <!-- Soft swaying pond reeds -->
-    ${(() => {
-      const [rx, ry] = iso(12.45, 6.25, 0.05);
-      return `<g class="sway-base">
-        <path d="M${rx} ${ry} Q${rx - 4} ${ry - 16} ${rx - 7} ${ry - 26}" fill="none" stroke="#5B8557" stroke-width="1.8" stroke-linecap="round"/>
-        <path d="M${rx + 4} ${ry + 2} Q${rx + 5} ${ry - 15} ${rx + 9} ${ry - 24}" fill="none" stroke="#6E9967" stroke-width="1.7" stroke-linecap="round"/>
-        <ellipse cx="${rx - 7}" cy="${ry - 24}" rx="2.2" ry="4.5" fill="#7D5A44"/>
-      </g>`;
-    })()}
-  </g>`;
-  addSparkle("pond", iso(10.8, 7.8, 1.35));
-
-  // Pond-side stone garden lantern
-  const [glx, gly] = iso(9.1, 9.75, 0.85);
-  s += box(8.92, 9.58, 0, 0.36, 0.36, 0.55, "#B3AAA0");
-  s += box(8.96, 9.62, 0.55, 0.28, 0.28, 0.32, "#FFE5A3");
-  s += box(8.84, 9.5, 0.87, 0.52, 0.52, 0.14, "#9A9188");
-
-  // 8. THE COZY GARDEN GAZEBO (left-front garden, interactive!)
-  const [gzX, gzY] = iso(2.7, 10.4, 1.6);
-  s += `<g class="spot" data-spot="gazebo" tabindex="0" role="button" aria-label="Garden gazebo">
-    <circle class="hit" cx="${gzX.toFixed(1)}" cy="${gzY.toFixed(1)}" r="58"/>
-    <!-- Shadow under gazebo -->
-    ${poly([[1.2, 8.9, 0.01], [4.5, 8.9, 0.01], [4.8, 12.1, 0.01], [1.5, 12.1, 0.01]], "rgba(42,58,38,0.16)")}
-    <!-- Raised timber gazebo platform & entry step -->
-    ${box(1.2, 8.85, 0, 3.0, 3.0, 0.32, C.wood)}
-    ${box(4.2, 9.75, 0, 0.45, 1.2, 0.16, C.woodLight)}
-    <!-- Back two posts -->
-    ${box(1.3, 8.95, 0.32, 0.2, 0.2, 2.35, C.woodLight)}
-    ${box(3.9, 8.95, 0.32, 0.2, 0.2, 2.35, C.woodLight)}
-    <!-- Back lattice railing -->
-    ${box(1.5, 9.0, 1.05, 2.4, 0.1, 0.12, "#F6EBDD")}
-    ${box(1.35, 9.15, 1.05, 0.1, 2.4, 0.12, "#F6EBDD")}
-    <!-- Cozy cushioned garden bench inside -->
-    ${box(1.65, 9.25, 0.32, 1.85, 0.72, 0.42, C.woodDark)}
-    ${box(1.65, 9.25, 0.74, 1.85, 0.18, 0.55, C.woodDark)}
-    ${box(1.72, 9.42, 0.74, 1.72, 0.52, 0.14, "#F2C6CE")}
-    ${box(1.85, 9.46, 0.88, 0.45, 0.32, 0.32, "#FFF8EE")}
-    <!-- Front two posts -->
-    ${box(1.3, 11.55, 0.32, 0.2, 0.2, 2.35, C.woodLight)}
-    ${box(3.9, 11.55, 0.32, 0.2, 0.2, 2.35, C.woodLight)}
-    <!-- Climbing roses spiraling up the front-right gazebo post -->
-    ${(() => {
-      let v = "";
-      [0.85, 1.45, 2.05].forEach((vz, idx) => {
-        const [vx, vy] = iso(4.02, 11.68, vz);
-        v += `<ellipse cx="${vx.toFixed(1)}" cy="${(vy + 2).toFixed(1)}" rx="6" ry="3.8" fill="#5D8C5B"/>`;
-        v += roseBloom(vx, vy, 4.0, idx === 1 ? "#F5B8C4" : "#C94860");
-      });
-      return v;
-    })()}
-    <!-- Hanging lantern inside gazebo -->
-    ${(() => {
-      const [hx, hy] = iso(2.7, 10.35, 2.4);
-      return `<line x1="${hx.toFixed(1)}" y1="${(hy - 12).toFixed(1)}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#5A423A" stroke-width="1.2"/>
-        <circle cx="${hx.toFixed(1)}" cy="${(hy + 3).toFixed(1)}" r="4.5" fill="#FFE8A8" stroke="#6B4C3E" stroke-width="1"/>`;
-    })()}
-    <!-- Sloped shingled gazebo roof -->
-    ${(() => {
-      const peak = [2.7, 10.35, 4.28];
-      const c1 = [0.95, 8.6, 2.62], c2 = [4.45, 8.6, 2.62], c3 = [4.45, 12.1, 2.62], c4 = [0.95, 12.1, 2.62];
-      return poly([c1, c2, peak], "#B3745E", `stroke="${C.ink}" stroke-width="0.85"`) +
-             poly([c4, c1, peak], "#C3846D", `stroke="${C.ink}" stroke-width="0.85"`) +
-             poly([c3, c4, peak], "url(#gazeboRoofGrad)", `stroke="${C.ink}" stroke-width="0.85"`) +
-             poly([c2, c3, peak], "#975C4B", `stroke="${C.ink}" stroke-width="0.85"`) +
-             `<circle cx="${iso(...peak)[0].toFixed(1)}" cy="${(iso(...peak)[1] - 3).toFixed(1)}" r="4" fill="#E8C27A" stroke="${C.ink}" stroke-width="0.8"/>`;
-    })()}
-  </g>`;
-  addSparkle("gazebo", iso(2.7, 10.35, 4.75));
-
-  // 9. Foreground assorted flower clusters (roses + daisies + lavender + forget-me-nots)
-  s += flowerCluster(5.1, 11.4, 0, "mixed");
-  s += flowerCluster(3.6, 12.75, 0, "roses");
-  s += flowerCluster(8.8, 11.6, 0, "wild");
-  s += flowerCluster(11.1, 11.4, 0, "mixed");
-  s += flowerCluster(12.6, 10.2, 0, "roses");
-  s += flowerCluster(1.2, 12.5, 0, "wild");
-
-  // 10. Seamless Sunset / Night atmospheric aura & Warm Lantern Glows (zero rectangular edge!)
-  const [gzGlowX, gzGlowY] = iso(2.7, 10.35, 2.2);
-  const [win1X, win1Y] = iso(3.05, 5.6, 2.0);
-  const [win2X, win2Y] = iso(6.75, 5.6, 2.0);
-  const [win3X, win3Y] = iso(7.8, 3.25, 2.0);
-
-  s += `<ellipse id="garden-dark" class="shadowfilm" cx="0" cy="180" rx="440" ry="340" fill="url(#gardenNightVignette)" opacity="0"/>
-    <g id="garden-light" class="lamplight" opacity="0">
-      <circle cx="${plx.toFixed(1)}" cy="${(ply + 14).toFixed(1)}" r="85" fill="url(#gardenWarm)"/>
-      <circle cx="${gzGlowX.toFixed(1)}" cy="${(gzGlowY + 12).toFixed(1)}" r="80" fill="url(#gardenWarm)"/>
-      <circle cx="${glx.toFixed(1)}" cy="${gly.toFixed(1)}" r="55" fill="url(#gardenWarm)"/>
-      <circle cx="${win1X.toFixed(1)}" cy="${win1Y.toFixed(1)}" r="48" fill="url(#gardenWarm)"/>
-      <circle cx="${win2X.toFixed(1)}" cy="${win2Y.toFixed(1)}" r="48" fill="url(#gardenWarm)"/>
-      <circle cx="${win3X.toFixed(1)}" cy="${win3Y.toFixed(1)}" r="52" fill="url(#gardenWarm)"/>
-    </g>`;
-
-  // Drifting rose petals (day & sunset) + blinking fireflies (night)
-  const petalCoords = [[-220, -40], [-60, -70], [110, -20], [-140, 80], [180, 110], [20, 150]];
-  s += `<g id="garden-petals">`;
-  petalCoords.forEach(([px, py], i) => {
-    const col = i % 2 ? "#F2A0B0" : "#FBF0E4";
-    s += `<ellipse class="petal" style="animation-delay:${(-i * 1.4).toFixed(1)}s" cx="${px}" cy="${py}" rx="4" ry="2.2" fill="${col}"/>`;
-  });
-  s += `</g>`;
-
-  const flyCoords = [[-190, 140], [-110, 210], [110, 220], [175, 165], [40, 260], [-30, 120], [210, 250]];
-  s += `<g id="garden-fireflies" opacity="0">`;
-  flyCoords.forEach(([fx, fy], i) => {
-    s += `<g class="firefly" style="animation-delay:${(-i * 0.7).toFixed(1)}s">
-      <circle cx="${fx}" cy="${fy}" r="6" fill="#FFE68C" opacity="0.28"/>
-      <circle cx="${fx}" cy="${fy}" r="2.2" fill="#FFF7C8"/>
-    </g>`;
-  });
-  s += `</g>`;
-
-  // Sparkles rendered ON TOP of lighting so they stay bright & inviting at night!
-  s += `<g class="sparkles-layer">${sparkles.join("")}</g>`;
-
-  document.getElementById("garden").innerHTML = s;
-  document.getElementById("gardenSign").textContent = CONFIG.herName;
-}
-
-/* ===========================================================
-   INTERIOR ROOM SHARED PIECES (Cozy Indie-Realistic)
-   =========================================================== */
-function roomShell(roomId, R) {
-  const { poly, onFloor, box } = IN;
-  let s = `<defs>
-    <linearGradient id="wallL-${roomId}" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="${shade(R.wallLeft, 0.08)}"/><stop offset="100%" stop-color="${shade(R.wallLeft, -0.07)}"/>
-    </linearGradient>
-    <linearGradient id="wallR-${roomId}" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="${shade(R.wallRight, 0.05)}"/><stop offset="100%" stop-color="${shade(R.wallRight, -0.08)}"/>
-    </linearGradient>
-    <linearGradient id="floor-${roomId}" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="${R.floorHi}"/><stop offset="100%" stop-color="${R.floor}"/>
-    </linearGradient>
-    <radialGradient id="warm-${roomId}">
-      <stop offset="0%" stop-color="#FFD07D" stop-opacity="0.78"/>
-      <stop offset="55%" stop-color="#FFB963" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#FFB963" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="sun-${roomId}" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFF5D4" stop-opacity="0.45"/><stop offset="100%" stop-color="#FFF5D4" stop-opacity="0"/>
-    </linearGradient>
-  </defs>`;
-
-  // Thick timber floor slab
-  s += box(-0.3, -0.3, -0.45, 10.3, 10.3, 0.45, R.floor);
-  s += poly([[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0]], `url(#floor-${roomId})`);
-
-  // Walls with warm shaded gradients & crown molding
-  s += poly([[0, 0, 0], [0, 10, 0], [0, 10, 6], [0, 0, 6]], `url(#wallL-${roomId})`, `stroke="${C.inkSoft}" stroke-width="0.7"`);
-  s += poly([[0, 0, 0], [10, 0, 0], [10, 0, 6], [0, 0, 6]], `url(#wallR-${roomId})`, `stroke="${C.inkSoft}" stroke-width="0.7"`);
-  // Corner ambient occlusion crease
-  const [cTopX, cTopY] = IN.iso(0, 0, 6), [cBotX, cBotY] = IN.iso(0, 0, 0);
-  s += `<line x1="${cTopX}" y1="${cTopY}" x2="${cBotX}" y2="${cBotY}" stroke="rgba(70,40,32,0.16)" stroke-width="2"/>`;
-
-  // Wall caps & thickness edges
-  s += poly([[-0.3, -0.3, 6], [-0.3, 10, 6], [0, 10, 6], [0, 0, 6]], R.wallCap, `stroke="${C.inkSoft}" stroke-width="0.6"`);
-  s += poly([[-0.3, -0.3, 6], [10, -0.3, 6], [10, 0, 6], [0, 0, 6]], R.wallCap, `stroke="${C.inkSoft}" stroke-width="0.6"`);
-  s += poly([[-0.3, 10, 0], [0, 10, 0], [0, 10, 6], [-0.3, 10, 6]], shade(R.wallLeft, -0.15));
-  s += poly([[10, -0.3, 0], [10, 0, 0], [10, 0, 6], [10, -0.3, 6]], shade(R.wallRight, -0.2));
-
-  // Crisp baseboards & subtle upper trim molding
-  s += poly([[0, 0, 0], [0, 10, 0], [0, 10, 0.36], [0, 0, 0.36]], R.trim);
-  s += poly([[0, 0, 0], [10, 0, 0], [10, 0, 0.36], [0, 0, 0.36]], shade(R.trim, -0.04));
-  s += poly([[0, 0, 5.75], [0, 10, 5.75], [0, 10, 5.95], [0, 0, 5.95]], R.trim, `opacity="0.75"`);
-  s += poly([[0, 0, 5.75], [10, 0, 5.75], [10, 0, 5.95], [0, 0, 5.95]], shade(R.trim, -0.04), `opacity="0.75"`);
-
-  // Warm wood floor planks + staggered plank joints
-  s += `<g transform="${onFloor(0)}" stroke="${R.floorLine}" stroke-width="0.035" opacity="0.68">`;
-  for (let i = 1; i < 10; i++) {
-    s += `<line x1="${i}" y1="0" x2="${i}" y2="10"/>`;
-    const j1 = (i * 3.1) % 8 + 1, j2 = (i * 5.7) % 8 + 1;
-    s += `<line x1="${i - 1}" y1="${j1.toFixed(1)}" x2="${i}" y2="${j1.toFixed(1)}" opacity="0.5"/>`;
-    s += `<line x1="${i - 1}" y1="${j2.toFixed(1)}" x2="${i}" y2="${j2.toFixed(1)}" opacity="0.5"/>`;
-  }
-  return s + `</g>`;
-}
-
-function windowArt(room, y1, y2, z1, z2, curtain) {
-  const u1 = -y2, u2 = -y1, v1 = -z2, v2 = -z1, w = u2 - u1, h = v2 - v1;
-  const mu = (u1 + u2) / 2, mv = (v1 + v2) / 2;
-  return `<g transform="${IN.onLeftWall(0)}">
-    <defs><clipPath id="clip-${room}"><rect x="${u1}" y="${v1}" width="${w}" height="${h}"/></clipPath></defs>
-    <g clip-path="url(#clip-${room})">
-      <rect id="sky-${room}" x="${u1}" y="${v1}" width="${w}" height="${h}" fill="#B9DFEE"/>
-      <g id="stars-${room}" fill="#FFF9E6">
-        <circle cx="${u1 + w * .18}" cy="${v1 + h * .2}" r="0.045"/><circle cx="${u1 + w * .8}" cy="${v1 + h * .14}" r="0.055"/>
-        <circle cx="${u1 + w * .45}" cy="${v1 + h * .34}" r="0.035"/><circle cx="${u1 + w * .88}" cy="${v1 + h * .48}" r="0.04"/>
-        <circle cx="${u1 + w * .3}" cy="${v1 + h * .5}" r="0.03"/>
-      </g>
-      <circle id="sun-${room}" cx="${u1 + w * .72}" cy="${v1 + h * .28}" r="${Math.min(w, h) * .14}" fill="#FFE488"/>
-      <path id="hill-${room}" d="M${u1} ${v2} Q${u1 + w * .25} ${v2 - h * .34} ${u1 + w * .52} ${v2 - h * .12} Q${u1 + w * .78} ${v2 - h * .38} ${u2} ${v2 - h * .06} L${u2} ${v2}Z" fill="#7FB588"/>
-    </g>
-    <!-- Soft glass diagonal sheen -->
-    <path d="M${u1 + 0.25} ${v1 + 0.35} L${u1 + 0.8} ${v1 + 0.9} M${u1 + 0.25} ${v1 + 0.75} L${u1 + 0.6} ${v1 + 1.1}" stroke="#FFFFFF" stroke-width="0.07" opacity="0.45" stroke-linecap="round"/>
-    <!-- Wooden mullion frame -->
-    <rect x="${u1}" y="${v1}" width="${w}" height="${h}" fill="none" stroke="#FFFBF5" stroke-width="0.16"/>
-    <rect x="${u1 - 0.08}" y="${v1 - 0.08}" width="${w + 0.16}" height="${h + 0.16}" fill="none" stroke="${C.ink}" stroke-width="0.03"/>
-    <line x1="${mu}" y1="${v1}" x2="${mu}" y2="${v2}" stroke="#FFFBF5" stroke-width="0.09"/>
-    <line x1="${u1}" y1="${mv}" x2="${u2}" y2="${mv}" stroke="#FFFBF5" stroke-width="0.09"/>
-    <!-- Sill -->
-    <rect x="${u1 - 0.22}" y="${v2 - 0.02}" width="${w + 0.44}" height="0.19" rx="0.04" fill="#FFF8EE" stroke="${C.ink}" stroke-width="0.03"/>
-    <!-- Curtain rod & soft draped linen curtains -->
-    <line x1="${u1 - 0.42}" y1="${v1 - 0.26}" x2="${u2 + 0.42}" y2="${v1 - 0.26}" stroke="${C.woodDark}" stroke-width="0.08" stroke-linecap="round"/>
-    <circle cx="${u1 - 0.44}" cy="${v1 - 0.26}" r="0.08" fill="${C.woodDeep}"/>
-    <circle cx="${u2 + 0.44}" cy="${v1 - 0.26}" r="0.08" fill="${C.woodDeep}"/>
-    <path class="sway" d="M${u1 - 0.38} ${v1 - 0.24} L${u1 + 0.34} ${v1 - 0.24} Q${u1 + 0.14} ${mv} ${u1 + 0.44} ${v2 - 0.18} L${u1 - 0.38} ${v2 - 0.18}Z" fill="${curtain}" opacity="0.9"/>
-    <path class="sway" style="animation-delay:-2.5s" d="M${u2 + 0.38} ${v1 - 0.24} L${u2 - 0.34} ${v1 - 0.24} Q${u2 - 0.14} ${mv} ${u2 - 0.44} ${v2 - 0.18} L${u2 + 0.38} ${v2 - 0.18}Z" fill="${curtain}" opacity="0.9"/>
-  </g>`;
-}
-
-function doorwayArt(transform, a, b, height, label, tint = "#825A62") {
-  const r = (b - a) / 2, mid = (a + b) / 2;
-  const tagW = Math.max(1.3, label.length * 0.165 + 0.34);
-  return `<g transform="${transform}">
-    <path d="M${a} 0 V${-(height - r)} A${r} ${r} 0 0 1 ${b} ${-(height - r)} V0Z" fill="${shade(tint, -0.22)}"/>
-    <path d="M${a + 0.13} 0 V${-(height - r)} A${r - 0.13} ${r - 0.13} 0 0 1 ${b - 0.13} ${-(height - r)} V0Z" fill="${tint}"/>
-    <rect x="${a + 0.13}" y="-0.45" width="${b - a - 0.26}" height="0.45" fill="#C9A383"/>
-    <path d="M${a} 0 V${-(height - r)} A${r} ${r} 0 0 1 ${b} ${-(height - r)} V0" fill="none" stroke="#FFFBF5" stroke-width="0.14"/>
-    <rect x="${(mid - tagW / 2).toFixed(2)}" y="${(-height - 0.62).toFixed(2)}" width="${tagW.toFixed(2)}" height="0.44" rx="0.11" fill="#FFFBF5" stroke="${C.ink}" stroke-width="0.03"/>
-    <text x="${mid.toFixed(2)}" y="${(-height - 0.31).toFixed(2)}" font-size="0.3" text-anchor="middle" class="hand" fill="${C.accent}">${label}</text>
-  </g>`;
-}
-
-function roomLighting(room, glows, sunPoly) {
-  const outline = IN.pts([[-0.3, 10, 6], [-0.3, -0.3, 6], [10, -0.3, 6], [10, -0.3, -0.45], [10, 10, -0.45], [-0.3, 10, -0.45]]);
-  let s = `<clipPath id="inroom-${room}"><polygon points="${outline}"/></clipPath>`;
-  if (sunPoly) {
-    s += `<polygon id="sunbeam-${room}" class="sunbeam" points="${IN.pts(sunPoly)}" fill="url(#sun-${room})" opacity="0.7" clip-path="url(#inroom-${room})"/>`;
-  }
-  s += `<polygon id="dark-${room}" class="shadowfilm" points="${outline}" fill="#221942" opacity="0"/>
-    <g id="light-${room}" class="lamplight" opacity="0" clip-path="url(#inroom-${room})">`;
-  glows.forEach(([x, y, r]) => { s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="url(#warm-${room})"/>`; });
-  return s + `</g>`;
-}
-
-function makeSpot(id, label, inner, [hx, hy], hitR) {
-  return `<g class="spot" data-spot="${id}" tabindex="0" role="button" aria-label="${label}">
-    <circle class="hit" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="${hitR}"/>${inner}</g>`;
-}
-function makeNav(goTo, label, inner, [hx, hy], hitR) {
-  return `<g class="spot" data-go="${goTo}" tabindex="0" role="button" aria-label="${label}">
-    <circle class="hit" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="${hitR}"/>${inner}</g>`;
-}
-
-/* ===========================================================
-   ROOM 1: LIVING ROOM (connects to Bedroom & Kitchen)
-   =========================================================== */
-function buildLiving() {
-  const { iso, onRightWall, onLeftWall, onFloor, box } = IN;
-  const R = ROOMS.living;
-  let s = roomShell("living", R);
-  const sp = [];
-  const addSp = (id, pt) => sp.push(sparkleMark(id, pt[0], pt[1]));
-
-  // Left wall: sticky note + sunlit window + kitchen doorway
-  s += makeSpot("note", "Sticky note on the wall",
-    `<g transform="${onLeftWall(0)}">
-       <rect x="-2.45" y="-4.35" width="1.25" height="1.15" rx="0.06" fill="#FBE192" stroke="rgba(120,80,35,0.25)" stroke-width="0.04" transform="rotate(-4 -1.8 -3.8)"/>
-       <circle cx="-1.82" cy="-4.22" r="0.08" fill="${C.accent}"/>
-       <text x="-1.84" y="-3.68" font-size="0.33" text-anchor="middle" class="hand" fill="#6B3A2C">for you</text>
-       <path d="M-2.2 -3.45 Q-1.82 -3.55 -1.48 -3.45" stroke="#B6805E" stroke-width="0.04" fill="none"/>
-     </g>`, iso(0, 1.85, 3.8), 38);
-  addSp("note", iso(0, 1.25, 4.55));
-
-  s += makeSpot("window", "Living room window", windowArt("living", 3.1, 6.2, 2.35, 4.75, R.curtain), iso(0, 4.65, 3.55), 68);
-  addSp("window", iso(0, 2.95, 5.25));
-
-  s += makeNav("kitchen", "Go to the kitchen", doorwayArt(onLeftWall(0), -9.35, -8.0, 3.85, "kitchen", "#859E82"), iso(0, 8.68, 2), 54);
-
-  // Right wall: analog clock, doorway to bedroom, gallery photo frames
-  let ticks = "";
-  for (let i = 0; i < 12; i++) {
-    const a = i * Math.PI / 6, sn = Math.sin(a), cs = Math.cos(a);
-    ticks += `<line x1="${(2.35 + sn * .56).toFixed(2)}" y1="${(-4.35 - cs * .56).toFixed(2)}" x2="${(2.35 + sn * .67).toFixed(2)}" y2="${(-4.35 - cs * .67).toFixed(2)}" stroke="${C.woodDark}" stroke-width="0.05"/>`;
-  }
-  s += makeSpot("clock", "Wall clock",
-    `<g transform="${onRightWall(0)}">
-       <circle cx="2.35" cy="-4.35" r="0.82" fill="#FFFBF4" stroke="${C.woodDark}" stroke-width="0.14"/>${ticks}
-       <line class="hand-h" x1="2.35" y1="-4.35" x2="2.35" y2="-4.72" stroke="#4D2E2A" stroke-width="0.08" stroke-linecap="round"/>
-       <line class="hand-m" x1="2.35" y1="-4.35" x2="2.35" y2="-4.9" stroke="#4D2E2A" stroke-width="0.05" stroke-linecap="round"/>
-       <line class="hand-s" x1="2.35" y1="-4.35" x2="2.35" y2="-4.93" stroke="${C.accent}" stroke-width="0.028"/>
-       <circle cx="2.35" cy="-4.35" r="0.065" fill="${C.accent}"/>
-     </g>`, iso(2.35, 0, 4.35), 42);
-  addSp("clock", iso(3.15, 0, 5.25));
-
-  s += makeNav("bedroom", "Go to the bedroom", doorwayArt(onRightWall(0), 3.45, 4.65, 3.85, "bedroom", "#9C7B96"), iso(4.05, 0, 2), 54);
-
-  s += makeSpot("photos", "Photo frames",
-    `<g transform="${onRightWall(0)}">
-       <rect x="5.1" y="-5.1" width="1.2" height="1.4" rx="0.05" fill="#FFFDF8" stroke="${C.woodDark}" stroke-width="0.11"/>
-       <rect x="5.25" y="-4.95" width="0.9" height="1.1" fill="#F5D7DC"/>${heart(5.7, -4.45, 0.27, C.accent)}
-       <rect x="6.55" y="-5.38" width="1.5" height="1.15" rx="0.05" fill="#FFFDF8" stroke="${C.woodDark}" stroke-width="0.11"/>
-       <rect x="6.7" y="-5.23" width="1.2" height="0.85" fill="#C9E3EF"/>
-       <path d="M6.7 -4.38 L7.15 -4.88 L7.45 -4.58 L7.65 -4.78 L7.9 -4.38Z" fill="#7BAE80"/><circle cx="7.6" cy="-5.02" r="0.1" fill="#F9DC82"/>
-       <rect x="8.3" y="-4.9" width="1.1" height="1.25" rx="0.05" fill="#FFFDF8" stroke="${C.woodDark}" stroke-width="0.11"/>
-       <rect x="8.45" y="-4.75" width="0.8" height="0.95" fill="#FBECCF"/>${heart(8.7, -4.3, 0.14, C.accent)}${heart(9.0, -4.3, 0.14, C.accent)}
-     </g>`, iso(7.1, 0, 4.4), 72);
-  addSp("photos", iso(9.45, 0, 5.35));
-
-  // Braided oval rug
-  s += `<g transform="${onFloor(0.01)}">
-    <ellipse cx="5.45" cy="6.05" rx="3.25" ry="2.55" fill="${C.rug}" stroke="${C.inkSoft}" stroke-width="0.04"/>
-    <ellipse cx="5.45" cy="6.05" rx="2.88" ry="2.2" fill="none" stroke="${C.rugLine}" stroke-width="0.08" stroke-dasharray="0.26 0.18"/>
-    <ellipse cx="5.45" cy="6.05" rx="2.45" ry="1.82" fill="none" stroke="#DFC5B4" stroke-width="0.05"/>
-  </g>`;
-
-  // Potted indoor leafy plant (back corner)
-  {
-    const [px, py] = iso(0.85, 0.85, 0.9);
-    s += `<ellipse cx="${px.toFixed(1)}" cy="${(py + 34).toFixed(1)}" rx="26" ry="10" fill="rgba(60,36,28,0.12)"/>`;
-    s += box(0.35, 0.35, 0, 1.0, 1.0, 0.9, C.pot);
-    s += `<g class="sway-base">
-      <ellipse cx="${px - 15}" cy="${py - 28}" rx="15" ry="26" fill="${C.leafDark}" transform="rotate(-24 ${px - 15} ${py - 28})"/>
-      <ellipse cx="${px + 15}" cy="${py - 30}" rx="15" ry="27" fill="${C.leafDark}" transform="rotate(24 ${px + 15} ${py - 30})"/>
-      <ellipse cx="${px}" cy="${py - 42}" rx="14" ry="32" fill="${C.leaf}"/>
-      <ellipse cx="${px - 6}" cy="${py - 18}" rx="10" ry="16" fill="${C.leafLight}" transform="rotate(-12 ${px - 6} ${py - 18})"/>
-    </g>`;
-  }
-
-  // Oak credenza cabinet, Jar of Hearts, Vintage Radio
-  { const [cx, cy] = iso(7.7, 0.75, 0); s += `<ellipse cx="${cx}" cy="${cy + 6}" rx="72" ry="22" fill="rgba(60,36,28,0.1)"/>`; }
-  s += box(5.95, 0.05, 0, 3.45, 1.35, 1.95, C.cabinet);
-  s += `<g transform="${onRightWall(1.4)}" fill="none" stroke="${C.woodDeep}" stroke-width="0.05" opacity="0.65">
-    <rect x="6.2" y="-1.65" width="1.38" height="1.22" rx="0.08"/><rect x="7.78" y="-1.65" width="1.38" height="1.22" rx="0.08"/>
-    <circle cx="7.42" cy="-1.05" r="0.06" fill="#F2C86B"/><circle cx="7.94" cy="-1.05" r="0.06" fill="#F2C86B"/></g>`;
-  {
-    const [jx, jy] = iso(6.95, 0.72, 1.95);
-    s += makeSpot("jar", "Jar of hearts",
-      `<ellipse cx="${jx}" cy="${jy}" rx="20" ry="7" fill="rgba(60,36,28,0.12)"/>
-       <path d="M${jx - 18} ${jy - 46} h36 v40 q0 8 -8 8 h-20 q-8 0 -8 -8Z" fill="rgba(255,252,246,0.68)" stroke="#FFFBF5" stroke-width="2"/>
-       ${heart(jx - 8, jy - 14, 6.8, "#C85B6E")}${heart(jx + 7, jy - 18, 6, "#E695A4")}${heart(jx - 3, jy - 28, 6, "#A24154")}
-       ${heart(jx + 8, jy - 33, 5, "#C85B6E")}${heart(jx - 9, jy - 38, 5, "#F2B6A0")}
-       <path d="M${jx - 12} ${jy - 40} v30" stroke="#FFFFFF" stroke-width="2.2" opacity="0.6" stroke-linecap="round"/>
-       <rect x="${jx - 19}" y="${jy - 53}" width="38" height="9" rx="3" fill="${C.woodDark}"/>
-       <rect x="${jx - 20}" y="${jy - 46}" width="40" height="3.5" fill="${C.accent}"/>`,
-      [jx, jy - 25], 38);
-    addSp("jar", [jx + 25, jy - 54]);
-  }
-  {
-    const [ax, ay] = iso(8.92, 0.62, 2.55);
-    s += makeSpot("radio", "Little radio",
-      `${box(8.15, 0.35, 1.95, 1.05, 0.72, 0.62, C.radio)}
-       <g transform="${onRightWall(1.07)}">
-         <circle cx="8.46" cy="-2.25" r="0.18" fill="${shade(C.radio, -0.32)}"/>
-         <rect x="8.76" y="-2.42" width="0.32" height="0.12" rx="0.03" fill="#FFF3C8"/>
-         <circle cx="8.85" cy="-2.15" r="0.05" fill="#F2C86B"/><circle cx="9.02" cy="-2.15" r="0.05" fill="#F2C86B"/>
-       </g>
-       <line x1="${ax}" y1="${ay}" x2="${ax + 13}" y2="${ay - 33}" stroke="#5A3F3A" stroke-width="1.8"/>
-       <circle cx="${ax + 13}" cy="${ay - 33}" r="3.2" fill="${C.accent}"/>`,
-      iso(8.68, 0.72, 2.35), 36);
-    addSp("radio", iso(9.55, 0.65, 3.35));
-  }
-
-  // Cozy tufted linen-rose sofa (positioned cleanly between window & kitchen doorway)
-  { const [sx, sy] = iso(1.3, 5.15, 0); s += `<ellipse cx="${sx}" cy="${sy + 8}" rx="98" ry="35" fill="rgba(60,36,28,0.1)"/>`; }
-  s += box(0.15, 3.25, 0, 0.65, 3.85, 2.15, C.sofa);
-  s += box(0.8, 3.25, 0, 1.5, 0.52, 1.4, C.sofa);
-  s += box(0.8, 3.77, 0, 1.5, 2.81, 0.95, C.sofaSeat);
-  s += box(0.8, 4.1, 0.95, 0.45, 0.98, 0.86, C.cushionA);
-  s += box(0.8, 5.25, 0.95, 0.45, 0.98, 0.86, C.cushionB);
-  s += box(0.8, 6.58, 0, 1.5, 0.52, 1.4, C.sofa);
-
-  // Oak coffee table with wax-sealed letters, steaming ceramic mug & single-rose bud vase
-  { const [tx, ty] = iso(5.25, 5.75, 0); s += `<ellipse cx="${tx}" cy="${ty + 3}" rx="54" ry="20" fill="rgba(60,36,28,0.12)"/>`; }
-  {
-    const [mx, my] = iso(5.95, 5.05, 1.2);
-    const [vx, vy] = iso(4.45, 5.05, 1.2);
-    s += makeSpot("letters", "Letters on the table",
-      `${box(4.4, 5.1, 0, 0.25, 0.25, 1.0, C.woodDark)}${box(5.85, 5.1, 0, 0.25, 0.25, 1.0, C.woodDark)}
-       ${box(4.4, 6.35, 0, 0.25, 0.25, 1.0, C.woodDark)}${box(5.85, 6.35, 0, 0.25, 0.25, 1.0, C.woodDark)}
-       ${box(4.1, 4.85, 1.0, 2.25, 1.95, 0.2, C.woodLight)}
-       ${box(4.55, 5.25, 1.2, 1.2, 0.8, 0.06, "#FFFBF5")}${box(4.8, 5.5, 1.26, 1.2, 0.8, 0.06, "#FBF0DC")}${box(4.45, 5.82, 1.32, 1.2, 0.8, 0.06, "#FFFBF5")}
-       <g transform="${onFloor(1.38)}">
-         <polyline points="4.45,5.82 5.05,6.22 5.65,5.82" fill="none" stroke="#DFC0A8" stroke-width="0.045"/>
-         <circle cx="5.05" cy="6.22" r="0.13" fill="${C.accent}"/>
-       </g>
-       <!-- Bud vase with rose -->
-       <ellipse cx="${vx}" cy="${vy - 4}" rx="4.5" ry="6.5" fill="#DCE9E4" stroke="${C.ink}" stroke-width="0.7"/>
-       <line x1="${vx}" y1="${vy - 10}" x2="${vx + 2}" y2="${vy - 20}" stroke="#578356" stroke-width="1.4"/>
-       ${roseBloom(vx + 2, vy - 22, 3.6, "#C94860")}
-       <!-- Steaming mug -->
-       <path d="M${mx - 7} ${my - 14} v11 q0 4 4 4 h6 q4 0 4 -4 v-11Z" fill="#FFFBF5" stroke="${C.ink}" stroke-width="0.7"/>
-       <path d="M${mx + 7} ${my - 11} q6 0 5 5 q-1 4 -5 3" fill="none" stroke="#FFFBF5" stroke-width="2"/>
-       <ellipse cx="${mx}" cy="${my - 14}" rx="7" ry="2.5" fill="#9E6248"/>
-       <path class="steam" d="M${mx - 2} ${my - 18} q-4 -5 0 -9 q4 -4 0 -9" fill="none" stroke="#FFFBF5" stroke-width="1.8" stroke-linecap="round"/>
-       <path class="steam" style="animation-delay:-1.6s" d="M${mx + 3} ${my - 18} q-4 -5 0 -9 q4 -4 0 -9" fill="none" stroke="#FFFBF5" stroke-width="1.8" stroke-linecap="round"/>`,
-      iso(5.22, 5.82, 1.2), 54);
-    addSp("letters", iso(6.3, 4.85, 2.25));
-  }
-
-  // Sleeping cat Mochi (breathing + curled tail + soft blush)
-  {
-    const [cx, cy] = iso(7.5, 7.6, 0);
-    s += makeSpot("cat", `Pet ${CONFIG.catName} the sleeping cat`,
-      `<ellipse cx="${cx}" cy="${cy + 2}" rx="39" ry="11" fill="rgba(60,36,28,0.12)"/>
-       <path d="M${cx + 28} ${cy - 4} q22 4 7 16 q-30 8 -58 -4" fill="none" stroke="${C.cat}" stroke-width="7.5" stroke-linecap="round"/>
-       <g class="breathe">
-         <ellipse cx="${cx}" cy="${cy - 12}" rx="32" ry="17" fill="${C.cat}" stroke="${C.ink}" stroke-width="0.8"/>
-         <ellipse cx="${cx - 2}" cy="${cy - 6}" rx="20" ry="8.5" fill="${C.catLight}"/>
-       </g>
-       <circle cx="${cx - 28}" cy="${cy - 14}" r="13.5" fill="${C.cat}" stroke="${C.ink}" stroke-width="0.8"/>
-       <path d="M${cx - 38} ${cy - 22} l2 -12 l8 8Z M${cx - 24} ${cy - 25} l6 -10 l4 11Z" fill="${C.cat}"/>
-       <path d="M${cx - 36} ${cy - 22} l1.5 -7 l4.5 5Z M${cx - 22} ${cy - 24} l3.5 -6 l2.5 7Z" fill="${C.catEar}"/>
-       <path d="M${cx - 34} ${cy - 14} q3 2.2 6 0 M${cx - 25} ${cy - 14} q3 2.2 6 0" stroke="#4A3538" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-       <circle cx="${cx - 36}" cy="${cy - 11}" r="2.2" fill="#E9A3B0" opacity="0.55"/>
-       <circle cx="${cx - 19}" cy="${cy - 11}" r="2.2" fill="#E9A3B0" opacity="0.55"/>
-       <text class="zzz" x="${cx - 14}" y="${cy - 38}" font-size="16" class="hand" fill="${C.accent}">z</text>
-       <text class="zzz" style="animation-delay:-1.1s" x="${cx - 4}" y="${cy - 47}" font-size="13" class="hand" fill="${C.accent}">z</text>`,
-      [cx - 4, cy - 14], 46);
-    addSp("cat", [cx + 32, cy - 38]);
-  }
-
-  // Warm linen pendant lamp with soft fading cord up toward ceiling
-  const [lx, ly] = iso(5.4, 4.2, 4.95);
-  s += `<defs><linearGradient id="cord-living" gradientUnits="userSpaceOnUse" x1="0" y1="${ly - 125}" x2="0" y2="${ly - 16}">
-          <stop offset="0%" stop-color="#7A5648" stop-opacity="0"/><stop offset="100%" stop-color="#7A5648" stop-opacity="0.72"/>
-        </linearGradient></defs>
-        <line x1="${lx}" y1="${ly - 125}" x2="${lx}" y2="${ly - 16}" stroke="url(#cord-living)" stroke-width="1.6"/>
-        <path d="M${lx - 20} ${ly} L${lx + 20} ${ly} L${lx + 11} ${ly - 17} L${lx - 11} ${ly - 17}Z" fill="#F2DFC6" stroke="${C.ink}" stroke-width="0.9"/>
-        <ellipse id="bulb-living" cx="${lx}" cy="${ly + 1}" rx="8" ry="3.2" fill="#FFFDF5"/>`;
-
-  // Sunbeam across floor in daytime + night darkness & lamp glow
-  s += roomLighting("living", [[lx, ly + 85, 290]], [[0, 3.1, 0], [0, 6.2, 0], [4.6, 8.2, 0], [4.6, 4.9, 0]]);
-  // Sparkles on top so night mode never dims them!
-  s += `<g class="sparkles-layer">${sp.join("")}</g>`;
-  document.getElementById("living").innerHTML = s;
-}
-
-/* ===========================================================
-   ROOM 2: BEDROOM (upgraded + interactive stargazing window!)
-   =========================================================== */
-function buildBedroom() {
-  const { iso, onRightWall, onLeftWall, onFloor, box } = IN;
-  const R = ROOMS.bedroom;
-  let s = roomShell("bedroom", R);
-  const sp = [];
-  const addSp = (id, pt) => sp.push(sparkleMark(id, pt[0], pt[1]));
-
-  // Left wall: interactive stargazing window, vintage brass mirror, doorway back
-  s += makeSpot("bedwindow", "Bedroom window", windowArt("bedroom", 1.7, 4.4, 2.5, 4.75, R.curtain), iso(0, 3.05, 3.6), 64);
-  addSp("bedwindow", iso(0, 1.55, 5.2));
-
-  s += makeSpot("mirror", "Vintage mirror",
-    `<g transform="${onLeftWall(0)}">
-       <defs><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#CFE4F0"/></linearGradient></defs>
-       <ellipse cx="-6.05" cy="-2.78" rx="0.66" ry="1.68" fill="url(#glass)" stroke="#CFA052" stroke-width="0.14"/>
-       <ellipse cx="-6.05" cy="-2.78" rx="0.54" ry="1.54" fill="none" stroke="#F4DC9A" stroke-width="0.04"/>
-       <path d="M-6.3 -3.7 L-5.85 -4.15 M-6.34 -3.28 L-5.7 -3.92" stroke="#FFFFFF" stroke-width="0.075" stroke-linecap="round"/>
-     </g>`, iso(0, 6.05, 2.78), 46);
-  addSp("mirror", iso(0, 5.25, 4.55));
-
-  s += makeNav("living", "Go back to the living room", doorwayArt(onLeftWall(0), -9.35, -8.0, 3.85, "living room", "#B2867C"), iso(0, 8.68, 2), 54);
-
-  // Fairy lights string above bed (rendered at top after darkness)
-  let bulbs = "";
-  for (let i = 0; i <= 10; i++) {
-    const t = i / 10, x = 2.4 + 4.8 * t, v = -5.0 + 1.5 * t * (1 - t) * 1.25;
-    bulbs += `<circle class="bulb" style="animation-delay:${(-i * 0.37).toFixed(2)}s" cx="${x.toFixed(2)}" cy="${(v + 0.12).toFixed(2)}" r="0.085" fill="${i % 2 ? "#FFE08C" : "#F5AFC2"}"/>`;
-  }
-
-  // Soft bedroom rug & cozy slippers
-  s += `<g transform="${onFloor(0.01)}">
-    <ellipse cx="5.2" cy="7.0" rx="2.65" ry="2.1" fill="#FBF2F6" stroke="${C.inkSoft}" stroke-width="0.04"/>
-    <ellipse cx="5.2" cy="7.0" rx="2.28" ry="1.76" fill="none" stroke="#C9A2C8" stroke-width="0.07" stroke-dasharray="0.25 0.18"/>
-    <ellipse cx="6.55" cy="7.55" rx="0.44" ry="0.21" fill="#E89DB1" stroke="${C.inkSoft}" stroke-width="0.03"/>
-    <ellipse cx="6.72" cy="8.02" rx="0.44" ry="0.21" fill="#E89DB1" stroke="${C.inkSoft}" stroke-width="0.03"/>
-  </g>`;
-
-  // Bookshelf with colorful books, trailing vine & our diary
-  {
-    let books = "";
-    const colors = ["#7FB2CC", "#ECC472", "#A989BD", "#82B6A3", "#DF8E9F", "#D9A984"];
-    [-0.1, -1.2, -2.3, -3.4].forEach((base, row) => {
-      let x = 8.74;
-      for (let i = 0; i < 6; i++) {
-        const w = 0.13 + ((i + row) % 3) * 0.03, h = 0.56 + ((i * 2 + row) % 3) * 0.12;
-        books += `<rect x="${x.toFixed(2)}" y="${(base - h).toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="${colors[(i + row) % 6]}" stroke="rgba(60,36,28,0.18)" stroke-width="0.02"/>`;
-        x += w + 0.03;
-      }
-    });
-    const [dx, dy] = iso(9.12, 0.9, 3.46);
-    s += makeSpot("diary", "Bookshelf with our diary",
-      `${box(8.55, 0.05, 0, 1.4, 1.0, 4.4, C.shelf)}
-       <g transform="${onRightWall(1.05)}">
-         <rect x="8.65" y="-4.3" width="1.2" height="4.2" fill="${shade(C.shelf, -0.26)}"/>
-         ${books}
-         <g stroke="${shade(C.shelf, 0.12)}" stroke-width="0.09"><line x1="8.6" y1="-1.1" x2="9.9" y2="-1.1"/><line x1="8.6" y1="-2.2" x2="9.9" y2="-2.2"/><line x1="8.6" y1="-3.3" x2="9.9" y2="-3.3"/></g>
-       </g>
-       ${box(8.7, 0.62, 3.3, 0.76, 0.56, 0.16, C.accent)}
-       ${heart(dx, dy - 1, 4, "#FFFBF6")}`,
-      iso(9.35, 0.55, 2.45), 54);
-    addSp("diary", iso(10.05, 0.4, 4.9));
-  }
-
-  // Nightstand + ceramic bedside lamp (clear gap from bookshelf for easy mobile tapping!)
-  s += box(6.85, 0.15, 0, 1.25, 1.2, 1.4, C.woodLight);
-  s += `<g transform="${onRightWall(1.35)}"><rect x="7.0" y="-1.12" width="0.95" height="0.46" rx="0.06" fill="none" stroke="${C.woodDark}" stroke-width="0.05"/><circle cx="7.47" cy="-0.89" r="0.055" fill="#F2C86B"/></g>`;
-  const [lx, ly] = iso(7.48, 0.75, 1.4);
-  s += makeSpot("lamp", "Bedside lamp",
-    `<ellipse cx="${lx}" cy="${ly}" rx="11" ry="4.5" fill="${C.woodDark}"/>
-     <ellipse cx="${lx}" cy="${ly - 12}" rx="8.5" ry="12" fill="#E8D8CA" stroke="${C.ink}" stroke-width="0.8"/>
-     <path id="shade-bedroom" d="M${lx - 18} ${ly - 22} L${lx + 18} ${ly - 22} L${lx + 10.5} ${ly - 45} L${lx - 10.5} ${ly - 45}Z" fill="#FFE7A8" stroke="${C.ink}" stroke-width="0.8"/>`,
-    [lx, ly - 24], 38);
-  addSp("lamp", [lx + 20, ly - 52]);
-
-  // Cozy wooden bed with quilted blanket & folded throw
-  { const [bsx, bsy] = iso(4.7, 2.5, 0); s += `<ellipse cx="${bsx}" cy="${bsy + 10}" rx="125" ry="52" fill="rgba(60,36,28,0.1)"/>`; }
-  s += makeSpot("bed", "Bed",
-    `${box(2.75, 0.08, 0, 3.6, 0.36, 2.55, C.bedFrame)}
-     ${box(2.85, 0.44, 0, 3.4, 4.35, 0.72, C.bedFrame)}
-     ${box(2.9, 0.48, 0.72, 3.3, 4.25, 0.35, C.sheet)}
-     ${box(3.12, 0.62, 1.07, 1.32, 0.88, 0.32, C.sheet)}
-     ${box(4.68, 0.62, 1.07, 1.32, 0.88, 0.32, C.sheet)}
-     ${box(2.82, 1.85, 1.07, 3.46, 2.95, 0.14, C.blanket)}
-     ${box(2.82, 1.75, 1.18, 3.46, 0.55, 0.08, C.blanketFold)}
-     <g transform="${onFloor(1.22)}">${heart(4.55, 3.45, 0.46, "#F7D6DD")}</g>`,
-    iso(4.3, 3.25, 1.1), 70);
-  addSp("bed", iso(2.95, 4.45, 2.35));
-
-  // Plush Teddy Bear (placed cleanly on top-right pillow with its own unblocked generous tap target!)
-  {
-    const [bx, by] = iso(5.45, 1.15, 1.42);
-    s += makeSpot("teddy", "Hug the teddy bear",
-      `<ellipse cx="${bx}" cy="${by + 4}" rx="15" ry="6" fill="rgba(60,36,28,0.14)"/>
-       <circle cx="${bx - 11}" cy="${by - 35}" r="6.5" fill="${C.bear}" stroke="${C.ink}" stroke-width="0.7"/>
-       <circle cx="${bx + 11}" cy="${by - 35}" r="6.5" fill="${C.bear}" stroke="${C.ink}" stroke-width="0.7"/>
-       <circle cx="${bx - 11}" cy="${by - 35}" r="3" fill="#E6C2A3"/><circle cx="${bx + 11}" cy="${by - 35}" r="3" fill="#E6C2A3"/>
-       <ellipse class="breathe" cx="${bx}" cy="${by - 8}" rx="16" ry="14.5" fill="${C.bear}" stroke="${C.ink}" stroke-width="0.8"/>
-       <circle cx="${bx}" cy="${by - 28}" r="12.5" fill="${C.bear}" stroke="${C.ink}" stroke-width="0.8"/>
-       <ellipse cx="${bx}" cy="${by - 23.5}" rx="5.2" ry="4" fill="#F3D9C4"/>
-       <circle cx="${bx}" cy="${by - 25}" r="1.7" fill="#5A3932"/>
-       <circle cx="${bx - 4.5}" cy="${by - 30}" r="1.7" fill="#432C26"/><circle cx="${bx + 4.5}" cy="${by - 30}" r="1.7" fill="#432C26"/>
-       ${heart(bx, by - 7.5, 5.2, C.accent)}`,
-      [bx, by - 20], 38);
-    addSp("teddy", [bx + 22, by - 46]);
-  }
-
-  s += roomLighting("bedroom", [[lx, ly - 28, 250]], [[0, 1.7, 0], [0, 4.4, 0], [3.4, 6.2, 0], [3.4, 3.2, 0]]);
-  // Fairy lights & sparkles go ON TOP of darkness so they glow magically at night!
-  s += `<g transform="${onRightWall(0)}"><path d="M2.4 -5 Q4.8 -4.06 7.2 -5" fill="none" stroke="#7A5A64" stroke-width="0.035"/>${bulbs}</g>`;
-  s += `<g class="sparkles-layer">${sp.join("")}</g>`;
-  document.getElementById("bedroom").innerHTML = s;
-}
-
-/* ===========================================================
-   ROOM 3: COZY KITCHEN (growing rose plant, craving wheel, tea kettle, fridge bucket list!)
-   =========================================================== */
-function buildKitchen() {
-  const { iso, onRightWall, onLeftWall, onFloor, box } = IN;
-  const R = ROOMS.kitchen;
-  let s = roomShell("kitchen", R);
-  const sp = [];
-  const addSp = (id, pt) => sp.push(sparkleMark(id, pt[0], pt[1]));
-
-  // Subtle cream tiled backsplash along right wall behind counter
-  s += `<g transform="${onRightWall(0)}" opacity="0.55">
-    <rect x="2.2" y="-3.35" width="5.2" height="1.4" fill="#FFFDF8" stroke="${C.inkSoft}" stroke-width="0.04"/>`;
-  for (let gx = 2.7; gx < 7.4; gx += 0.52) s += `<line x1="${gx.toFixed(2)}" y1="-3.35" x2="${gx.toFixed(2)}" y2="-1.95" stroke="#D5CBBF" stroke-width="0.03"/>`;
-  for (let gy = -3.0; gy < -1.95; gy += 0.35) s += `<line x1="2.2" y1="${gy.toFixed(2)}" x2="7.4" y2="${gy.toFixed(2)}" stroke="#D5CBBF" stroke-width="0.03"/>`;
-  s += `</g>`;
-
-  // Left wall: sunny herb window + doorway back to living room
-  s += windowArt("kitchen", 2.0, 5.0, 2.55, 4.75, R.curtain);
-  s += makeNav("living", "Go back to the living room", doorwayArt(onLeftWall(0), -9.35, -8.0, 3.85, "living room", "#B2867C"), iso(0, 8.68, 2), 54);
-
-  // Spot 1: GROWING PLANT ON THE SUNNY WINDOWSILL (grows with days together!)
-  {
-    const daysTogether = Math.max(0, Math.floor((Date.now() - start.getTime()) / MS_DAY));
-    const stage = daysTogether >= 180 ? 3 : daysTogether >= 60 ? 2 : daysTogether >= 14 ? 1 : 0;
-    const [px, py] = iso(0.75, 3.5, 2.35);
-    let foliage = "";
-    if (stage === 0) {
-      foliage = `<path d="M${px} ${py - 12} Q${px - 7} ${py - 22} ${px - 12} ${py - 20}" fill="none" stroke="${C.leaf}" stroke-width="3" stroke-linecap="round"/>
-        <path d="M${px} ${py - 12} Q${px + 7} ${py - 23} ${px + 12} ${py - 21}" fill="none" stroke="${C.leafLight}" stroke-width="3" stroke-linecap="round"/>`;
-    } else if (stage === 1) {
-      foliage = `<ellipse cx="${px - 10}" cy="${py - 22}" rx="8" ry="13" fill="${C.leafDark}" transform="rotate(-24 ${px - 10} ${py - 22})"/>
-        <ellipse cx="${px + 10}" cy="${py - 22}" rx="8" ry="13" fill="${C.leaf}" transform="rotate(24 ${px + 10} ${py - 22})"/>
-        <ellipse cx="${px}" cy="${py - 29}" rx="7" ry="14" fill="${C.leafLight}"/>`;
-    } else if (stage === 2) {
-      foliage = `<ellipse cx="${px - 12}" cy="${py - 24}" rx="10" ry="16" fill="${C.leafDark}" transform="rotate(-26 ${px - 12} ${py - 24})"/>
-        <ellipse cx="${px + 12}" cy="${py - 24}" rx="10" ry="16" fill="${C.leaf}" transform="rotate(26 ${px + 12} ${py - 24})"/>
-        <ellipse cx="${px}" cy="${py - 32}" rx="9" ry="17" fill="${C.leafLight}"/>
-        ${roseBloom(px, py - 38, 5, "#E88296")}`;
-    } else {
-      foliage = `<ellipse cx="${px - 14}" cy="${py - 25}" rx="11" ry="17" fill="${C.leafDark}" transform="rotate(-28 ${px - 14} ${py - 25})"/>
-        <ellipse cx="${px + 14}" cy="${py - 25}" rx="11" ry="17" fill="${C.leaf}" transform="rotate(28 ${px + 14} ${py - 25})"/>
-        <ellipse cx="${px}" cy="${py - 34}" rx="11" ry="19" fill="${C.leafLight}"/>
-        ${roseBloom(px - 9, py - 35, 5.2, "#C94860")}
-        ${roseBloom(px + 9, py - 33, 4.8, "#F4B0A0")}
-        ${roseBloom(px, py - 44, 5.6, "#E88296")}`;
-    }
-    // Small plant shelf under window
-    s += box(0.05, 2.75, 2.12, 1.05, 1.5, 0.22, C.woodLight);
-    s += makeSpot("plant", "Our growing rose plant",
-      `<path d="M${px - 11} ${py - 12} L${px + 11} ${py - 12} L${px + 8} ${py + 4} L${px - 8} ${py + 4}Z" fill="${C.pot}" stroke="${C.ink}" stroke-width="0.8"/>
-       <ellipse cx="${px}" cy="${py - 12}" rx="11.5" ry="3.8" fill="${shade(C.pot, 0.16)}"/>
-       <g class="sway-base">${foliage}</g>`,
-      [px, py - 22], 42);
-    addSp("plant", [px + 20, py - 52]);
-  }
-
-  // Right wall: hanging wooden spice shelf + copper pans
-  s += box(2.5, 0.05, 3.65, 2.6, 0.65, 0.18, C.woodLight);
-  s += box(2.8, 0.18, 3.83, 0.38, 0.38, 0.48, "#F2C6CE");
-  s += box(3.38, 0.18, 3.83, 0.38, 0.38, 0.42, "#BFD7C2");
-  s += box(3.98, 0.18, 3.83, 0.38, 0.38, 0.52, "#F5DFB0");
-
-  // Spot 2: CHALKBOARD MENU ("What should we eat?" spinner!)
-  s += makeSpot("menu", "What should we eat menu board",
-    `<g transform="${onRightWall(0)}">
-       <rect x="5.45" y="-4.95" width="1.85" height="1.45" rx="0.08" fill="#3B453F" stroke="${C.woodDark}" stroke-width="0.12"/>
-       <text x="6.37" y="-4.42" font-size="0.3" text-anchor="middle" class="hand" fill="#FFF8E8">menu?</text>
-       <line x1="5.82" y1="-4.12" x2="6.92" y2="-4.12" stroke="#E5B78A" stroke-width="0.045" stroke-dasharray="0.14 0.1"/>
-       <text x="6.37" y="-3.76" font-size="0.25" text-anchor="middle" class="hand" fill="#F2C6CE">tap to spin ♥</text>
-     </g>`, iso(6.37, 0, 4.22), 46);
-  addSp("menu", iso(7.45, 0, 5.05));
-
-  // Cozy sage kitchen counter & stove
-  s += box(2.1, 0.05, 0, 5.25, 1.75, 1.85, C.counterBase);
-  s += box(2.05, 0.0, 1.85, 5.35, 1.85, 0.18, C.counter);
-  s += `<g transform="${onRightWall(1.8)}" fill="none" stroke="${shade(C.counterBase, -0.24)}" stroke-width="0.05">
-    <rect x="2.35" y="-1.55" width="1.4" height="1.2" rx="0.07"/><rect x="4.0" y="-1.55" width="1.4" height="1.2" rx="0.07"/>
-    <rect x="5.65" y="-1.55" width="1.4" height="1.2" rx="0.07"/>
-    <circle cx="3.05" cy="-1.2" r="0.055" fill="#F2C86B"/><circle cx="4.7" cy="-1.2" r="0.055" fill="#F2C86B"/><circle cx="6.35" cy="-1.2" r="0.055" fill="#F2C86B"/>
-  </g>`;
-
-  // Spot 3: STEAMING ENAMEL KETTLE & TEA CUPS
-  {
-    const [kx, ky] = iso(4.15, 0.95, 2.03);
-    s += makeSpot("tea", "Brew a warm drink",
-      `<g transform="${onFloor(2.04)}">
-         <rect x="3.2" y="0.35" width="1.8" height="1.15" rx="0.1" fill="#464246"/>
-         <circle cx="3.75" cy="0.92" r="0.34" fill="#635D63" stroke="#302C30" stroke-width="0.04"/>
-         <circle cx="4.52" cy="0.92" r="0.28" fill="#635D63" stroke="#302C30" stroke-width="0.04"/>
-       </g>
-       <!-- Cute pastel enamel kettle -->
-       <ellipse cx="${kx}" cy="${ky}" rx="15" ry="6" fill="rgba(40,26,24,0.16)"/>
-       <path d="M${kx - 14} ${ky - 2} C${kx - 15} ${ky - 22}, ${kx + 15} ${ky - 22}, ${kx + 14} ${ky - 2} Z" fill="${C.kettle}" stroke="${C.ink}" stroke-width="0.9"/>
-       <path d="M${kx - 11} ${ky - 16} Q${kx} ${ky - 31} ${kx + 11} ${ky - 16}" fill="none" stroke="#5A423A" stroke-width="2.2" stroke-linecap="round"/>
-       <path d="M${kx + 12} ${ky - 10} Q${kx + 21} ${ky - 16} ${kx + 20} ${ky - 22}" fill="none" stroke="${C.kettle}" stroke-width="3.2" stroke-linecap="round"/>
-       <circle cx="${kx}" cy="${ky - 18}" r="3" fill="#FFF8EE"/>
-       <path class="steam" d="M${kx + 20} ${ky - 24} q-4 -6 0 -11 q4 -5 0 -10" fill="none" stroke="#FFFBF5" stroke-width="1.9" stroke-linecap="round"/>
-       <path class="steam" style="animation-delay:-1.5s" d="M${kx + 24} ${ky - 26} q-4 -6 0 -10" fill="none" stroke="#FFFBF5" stroke-width="1.6" stroke-linecap="round"/>`,
-      [kx + 4, ky - 14], 44);
-    addSp("tea", [kx - 18, ky - 40]);
-  }
-
-  // Spot 4: RETRO PASTEL FRIDGE WITH MAGNETS & BUCKET LIST
-  {
-    const [fx, fy] = iso(8.65, 0.95, 2.2);
-    s += makeSpot("fridge", "Fridge magnets and bucket list",
-      `${box(7.65, 0.1, 0, 2.0, 1.75, 4.1, C.fridge)}
-       <g transform="${onRightWall(1.85)}">
-         <line x1="7.68" y1="-2.7" x2="9.62" y2="-2.7" stroke="${C.ink}" stroke-width="0.06"/>
-         <rect x="7.88" y="-3.6" width="0.1" height="0.65" rx="0.04" fill="#B5BFC0"/>
-         <rect x="7.88" y="-2.4" width="0.1" height="0.95" rx="0.04" fill="#B5BFC0"/>
-         <!-- Cute checklist note & heart magnets on fridge door -->
-         <rect x="8.32" y="-3.68" width="0.92" height="0.72" rx="0.05" fill="#FFF8EC" stroke="${C.inkSoft}" stroke-width="0.03"/>
-         <line x1="8.46" y1="-3.44" x2="9.08" y2="-3.44" stroke="#B6998A" stroke-width="0.045"/>
-         <line x1="8.46" y1="-3.24" x2="9.02" y2="-3.24" stroke="#B6998A" stroke-width="0.045"/>
-         <line x1="8.46" y1="-3.04" x2="8.94" y2="-3.04" stroke="#B6998A" stroke-width="0.045"/>
-         ${heart(8.78, -3.72, 0.14, C.accent)}
-         ${heart(8.55, -2.05, 0.16, "#E695A4")}
-         ${heart(9.05, -1.78, 0.15, "#F2C45A")}
-       </g>`,
-      [fx, fy], 58);
-    addSp("fridge", iso(9.7, 0.8, 4.55));
-  }
-
-  // Cozy breakfast bistro table & woven kitchen mat (decoration that brings warmth!)
-  s += `<g transform="${onFloor(0.01)}">
-    <ellipse cx="5.2" cy="6.4" rx="2.55" ry="2.0" fill="#F8EFE4" stroke="${C.inkSoft}" stroke-width="0.04"/>
-    <ellipse cx="5.2" cy="6.4" rx="2.2" ry="1.68" fill="none" stroke="#9EB698" stroke-width="0.07" stroke-dasharray="0.24 0.16"/>
-  </g>`;
-  { const [bx, by] = iso(5.2, 6.2, 0); s += `<ellipse cx="${bx}" cy="${by + 4}" rx="46" ry="18" fill="rgba(60,36,28,0.1)"/>`; }
-  s += box(5.0, 6.0, 0, 0.4, 0.4, 1.35, C.woodDark);
-  s += box(4.25, 5.25, 1.35, 1.9, 1.9, 0.18, C.woodLight);
-  // Two cute breakfast plates + small vase of daisies on bistro table
-  {
-    const [tx, ty] = iso(5.2, 6.2, 1.54);
-    s += `<ellipse cx="${tx - 16}" cy="${ty + 2}" rx="10" ry="6" fill="#FFFDF9" stroke="${C.inkSoft}" stroke-width="0.8"/>`;
-    s += `<ellipse cx="${tx + 16}" cy="${ty - 2}" rx="10" ry="6" fill="#FFFDF9" stroke="${C.inkSoft}" stroke-width="0.8"/>`;
-    s += `<ellipse cx="${tx}" cy="${ty - 6}" rx="4.5" ry="6" fill="#F4DFC8" stroke="${C.ink}" stroke-width="0.7"/>`;
-    s += roseBloom(tx - 2, ty - 16, 3.6, "#E88296");
-    s += daisyBloom(tx + 4, ty - 14, 3.0, "#FFFDF7", "#F2C45A");
-  }
-
-  // Kitchen ceiling pendant lamp with soft fading cord
-  const [klx, kly] = iso(5.2, 5.4, 4.95);
-  s += `<defs><linearGradient id="cord-kitchen" gradientUnits="userSpaceOnUse" x1="0" y1="${kly - 125}" x2="0" y2="${kly - 16}">
-          <stop offset="0%" stop-color="#7A5648" stop-opacity="0"/><stop offset="100%" stop-color="#7A5648" stop-opacity="0.72"/>
-        </linearGradient></defs>
-        <line x1="${klx}" y1="${kly - 125}" x2="${klx}" y2="${kly - 16}" stroke="url(#cord-kitchen)" stroke-width="1.6"/>
-        <path d="M${klx - 19} ${kly} L${klx + 19} ${kly} L${klx + 10} ${kly - 16} L${klx - 10} ${kly - 16}Z" fill="#D4886A" stroke="${C.ink}" stroke-width="0.9"/>
-        <ellipse id="bulb-kitchen" cx="${klx}" cy="${kly + 1}" rx="8" ry="3.2" fill="#FFFDF5"/>`;
-
-  s += roomLighting("kitchen", [[klx, kly + 85, 290]], [[0, 2.0, 0], [0, 5.0, 0], [4.2, 7.2, 0], [4.2, 4.0, 0]]);
-  s += `<g class="sparkles-layer">${sp.join("")}</g>`;
-  document.getElementById("kitchen").innerHTML = s;
-}
-
-/* ===========================================================
-   TIME OF DAY, LIGHTING & SPECIAL DATE CELEBRATIONS
-   =========================================================== */
-const start = new Date(CONFIG.startYear, CONFIG.startMonth - 1, CONFIG.startDay);
-const MS_SECOND = 1000, MS_MINUTE = 60000, MS_HOUR = 3600000, MS_DAY = 86400000;
-const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-
-function autoTimeOfDay() {
-  const h = new Date().getHours();
-  return h >= 19 || h < 6 ? "night" : h >= 17 ? "sunset" : "day";
-}
-function activeTimeOfDay() {
-  return state.todOverride === "auto" ? autoTimeOfDay() : state.todOverride;
-}
-
-function updateTodButtons() {
-  const labels = {
-    auto: { day: "☀️ Auto", sunset: "🌅 Auto", night: "🌙 Auto" }[autoTimeOfDay()],
-    day: "☀️ Day",
-    sunset: "🌅 Sunset",
-    night: "🌙 Night"
-  };
-  document.querySelectorAll(".tod-btn").forEach(btn => {
-    btn.textContent = labels[state.todOverride];
-    btn.title = "Switch lighting: Auto, Day, Sunset, Night";
-  });
-}
-
-function updateLighting() {
-  const t = activeTimeOfDay(), night = t === "night", sunset = t === "sunset";
-  document.documentElement.setAttribute("data-tod", t);
-  const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute("content", night ? "#1E1A2B" : sunset ? "#F2D8C4" : "#F5ECE3");
-  updateTodButtons();
-
-  // Interior windows & lighting
-  ["living", "bedroom", "kitchen"].forEach(room => {
-    const sky = document.getElementById("sky-" + room);
-    if (!sky) return;
-    sky.setAttribute("fill", night ? "#292652" : sunset ? "#F5AE87" : "#B9DFEE");
-    document.getElementById("sun-" + room).setAttribute("fill", night ? "#FFF6D5" : sunset ? "#F27966" : "#FFE488");
-    document.getElementById("stars-" + room).setAttribute("opacity", night ? 1 : 0);
-    document.getElementById("hill-" + room).setAttribute("fill", night ? "#39524F" : sunset ? "#6F8E72" : "#7FB588");
-    const beam = document.getElementById("sunbeam-" + room);
-    if (beam) beam.setAttribute("opacity", night ? 0 : sunset ? 0.52 : 0.72);
-  });
-
-  // Living & Kitchen: lamps turn on automatically at sunset/night
-  ["living", "kitchen"].forEach(r => {
-    const dark = document.getElementById("dark-" + r);
-    const light = document.getElementById("light-" + r);
-    const bulb = document.getElementById("bulb-" + r);
-    if (!dark) return;
-    dark.setAttribute("opacity", night ? 0.36 : sunset ? 0.12 : 0);
-    light.setAttribute("opacity", night ? 1 : sunset ? 0.45 : 0);
-    bulb.setAttribute("fill", night || sunset ? "#FFE59E" : "#FFFDF5");
-  });
-
-  // Bedroom: bedside lamp controlled by her
-  const bDark = state.lampOn ? (night ? 0.24 : sunset ? 0.08 : 0) : (night ? 0.56 : 0.32);
-  document.getElementById("dark-bedroom").setAttribute("opacity", bDark);
-  document.getElementById("light-bedroom").setAttribute("opacity", state.lampOn ? (night ? 1 : sunset ? 0.65 : 0.3) : 0);
-  document.getElementById("shade-bedroom").setAttribute("fill", state.lampOn ? "#FFE7A8" : "#C9B9C4");
-
-  // Outside isometric garden lighting, pond tint, glowing cottage windows & fireflies
-  const gDark = document.getElementById("garden-dark");
-  if (gDark) {
-    gDark.setAttribute("fill", sunset ? "url(#gardenSunsetVignette)" : "url(#gardenNightVignette)");
-    gDark.setAttribute("opacity", night ? 0.44 : sunset ? 0.16 : 0);
-    document.getElementById("garden-light").setAttribute("opacity", night ? 1 : sunset ? 0.55 : 0);
-    document.getElementById("garden-petals").setAttribute("opacity", night ? 0 : 1);
-    document.getElementById("garden-fireflies").setAttribute("opacity", night ? 1 : 0);
-    document.getElementById("pondStop1").setAttribute("stop-color", night ? "#3E6278" : sunset ? "#B5A5A8" : "#87C9CE");
-    document.getElementById("pondStop2").setAttribute("stop-color", night ? "#233C52" : sunset ? "#5F7085" : "#4D8FA0");
-    document.querySelectorAll(".cottage-win").forEach(w => {
-      w.setAttribute("fill", night ? "#FFD87D" : sunset ? "#FFE299" : "#F5E9D0");
-    });
-  }
-}
-
-function detectSpecialDate() {
-  const now = new Date();
-  const m = now.getMonth() + 1, d = now.getDate();
-  const mmdd = `${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-  if (CONFIG.herBirthday && CONFIG.herBirthday === mmdd) {
-    return `🎂 Happy Birthday, ${CONFIG.herName}! Wishing you the sweetest year.`;
-  }
-  if (m === CONFIG.startMonth && d === CONFIG.startDay && now.getFullYear() > CONFIG.startYear) {
-    const yrs = now.getFullYear() - CONFIG.startYear;
-    return `💍 Happy ${yrs}-year Anniversary, ${CONFIG.herName}!`;
-  }
-  if (m === 2 && d === 14) {
-    return `🌹 Happy Valentine’s Day, ${CONFIG.herName}!`;
-  }
-  if (d === CONFIG.startDay && now >= start) {
-    const months = (now.getFullYear() - CONFIG.startYear) * 12 + (m - CONFIG.startMonth);
-    if (months > 0) return `🌸 Happy ${months}-month anniversary, ${CONFIG.herName}!`;
-  }
-  return "";
-}
-
-function burstHearts(count = 7, emoji = "♥") {
-  const layer = document.getElementById("floatLayer");
-  for (let i = 0; i < count; i++) {
-    const el = document.createElement("span");
-    el.className = "float-heart";
-    el.textContent = Array.isArray(emoji) ? emoji[i % emoji.length] : emoji;
-    el.style.left = (38 + Math.random() * 24) + "vw";
-    el.style.top = (42 + Math.random() * 14) + "vh";
-    el.style.color = i % 2 ? "#C85B6E" : "#E58A9B";
-    el.style.setProperty("--dx", ((Math.random() - 0.5) * 70).toFixed(0) + "px");
-    el.style.animationDelay = (i * 0.08) + "s";
-    layer.appendChild(el);
-    setTimeout(() => el.remove(), 1800);
-  }
-}
-
-/* ===========================================================
-   LIVE CLOCK & COUNTER (singularized units + dynamic month!)
-   =========================================================== */
-function updateClock() {
-  const now = new Date(), h = now.getHours(), m = now.getMinutes(), sec = now.getSeconds();
-  const turn = (cls, deg) => document.querySelectorAll("." + cls).forEach(el => el.setAttribute("transform", `rotate(${deg} 2.35 -4.35)`));
-  turn("hand-h", ((h % 12) + m / 60) * 30);
-  turn("hand-m", (m + sec / 60) * 6);
-  turn("hand-s", sec * 6);
-}
-
-function updateCounter() {
-  const diff = Math.max(0, Date.now() - start.getTime());
-  const d = Math.floor(diff / MS_DAY);
-  const h = Math.floor((diff % MS_DAY) / MS_HOUR);
-  const m = Math.floor((diff % MS_HOUR) / MS_MINUTE);
-  const s = Math.floor((diff % MS_MINUTE) / MS_SECOND);
-  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  set("pDays", d.toLocaleString());
-  set("pDaysLbl", d === 1 ? "day" : "days");
-  set("pHours", h);
-  set("pHoursLbl", h === 1 ? "hour" : "hours");
-  set("pMinutes", m);
-  set("pMinutesLbl", m === 1 ? "minute" : "minutes");
-  set("pSeconds", s);
-  set("pSecondsLbl", s === 1 ? "second" : "seconds");
-}
-
-/* ===========================================================
-   WEB AUDIO SYNTHESIZER (gentle cozy sound effects & music box)
-   =========================================================== */
-let actx = null, sfxGain = null, musicGain = null;
-let musicTimer = null, musicAudio = null;
-
+let actx = null, sfxGain = null, musicGain = null, musicTimer = null, musicAudio = null;
 function audio() {
   if (!actx) {
     actx = new (window.AudioContext || window.webkitAudioContext)();
@@ -2148,33 +594,22 @@ function tone(freq, when, dur, vol, type = "sine", out = sfxGain) {
 function noise(dur) {
   const a = audio(), buf = a.createBuffer(1, a.sampleRate * dur, a.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  const src = a.createBufferSource(); src.buffer = buf;
-  return src;
+  const src = a.createBufferSource(); src.buffer = buf; return src;
 }
-
 const SFX = {
   knock() { const t = audio().currentTime; tone(145, t, 0.12, 0.45, "triangle"); tone(145, t + 0.22, 0.12, 0.45, "triangle"); },
   chime() { const t = audio().currentTime; tone(988, t, 0.5, 0.065); tone(1319, t + 0.09, 0.6, 0.05); },
   sparkle() { const t = audio().currentTime; [784, 988, 1175, 1568].forEach((f, i) => tone(f, t + i * 0.075, 0.55, 0.055)); },
   click() { tone(1500, audio().currentTime, 0.045, 0.055, "square"); },
   steps() { const t = audio().currentTime; tone(95, t, 0.1, 0.3, "triangle"); tone(85, t + 0.24, 0.1, 0.26, "triangle"); },
-  splash() {
-    const t = audio().currentTime;
-    tone(520, t, 0.12, 0.06); tone(780, t + 0.05, 0.24, 0.05); tone(1040, t + 0.11, 0.35, 0.035);
-  },
+  splash() { const t = audio().currentTime; tone(520, t, 0.12, 0.06); tone(780, t + 0.05, 0.24, 0.05); tone(1040, t + 0.11, 0.35, 0.035); },
   kettle() {
     const a = audio(), t = a.currentTime, src = noise(0.75), f = a.createBiquadFilter(), g = a.createGain();
     f.type = "bandpass"; f.frequency.value = 1800; f.Q.value = 1.2;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.14, t + 0.15);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.72);
-    src.connect(f).connect(g).connect(sfxGain); src.start(t);
-    tone(880, t + 0.18, 0.45, 0.04);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14, t + 0.15); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.72);
+    src.connect(f).connect(g).connect(sfxGain); src.start(t); tone(880, t + 0.18, 0.45, 0.04);
   },
-  spin() {
-    const t = audio().currentTime;
-    [440, 523, 587, 659, 784].forEach((f, i) => tone(f, t + i * 0.065, 0.14, 0.05, "triangle"));
-  },
+  spin() { const t = audio().currentTime; [440, 523, 587, 659, 784].forEach((f, i) => tone(f, t + i * 0.065, 0.14, 0.05, "triangle")); },
   rustle() {
     const a = audio(), t = a.currentTime, src = noise(0.6), f = a.createBiquadFilter(), g = a.createGain();
     f.type = "bandpass"; f.frequency.value = 2800; f.Q.value = 0.7;
@@ -2187,8 +622,7 @@ const SFX = {
     lp.type = "lowpass"; lp.frequency.value = 220;
     const am = a.createGain(); am.gain.value = 0.5;
     const lfo = a.createOscillator(), depth = a.createGain();
-    lfo.frequency.value = 24; depth.gain.value = 0.5;
-    lfo.connect(depth).connect(am.gain);
+    lfo.frequency.value = 24; depth.gain.value = 0.5; lfo.connect(depth).connect(am.gain);
     const env = a.createGain();
     env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(0.85, t + 0.3);
     env.gain.setValueAtTime(0.85, t + 1.25); env.gain.exponentialRampToValueAtTime(0.0001, t + 1.7);
@@ -2196,13 +630,12 @@ const SFX = {
     src.start(t); lfo.start(t); lfo.stop(t + 1.75);
   }
 };
-function play(name) { if (state.soundsOn && SFX[name]) SFX[name](); }
+const play = name => { if (state.soundsOn && SFX[name]) SFX[name](); };
 
 const CHORDS = [[60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67]];
 const PATTERN = [0, 1, 2, 3, 2, 1, 2, 3];
-let musicStep = 0, nextNote = 0, musicPlaying = false;
+let musicStep = 0, nextNote = 0;
 const midi = m => 440 * Math.pow(2, (m - 69) / 12);
-
 function scheduleMusic() {
   const a = audio();
   while (nextNote < a.currentTime + 0.3) {
@@ -2211,54 +644,406 @@ function scheduleMusic() {
     tone(midi(note), nextNote, 1.4, 0.048, "sine", musicGain);
     tone(midi(note + 12), nextNote, 0.6, 0.011, "triangle", musicGain);
     if (musicStep % 8 === 0) tone(midi(chord[0] - 12), nextNote, 3, 0.038, "sine", musicGain);
-    nextNote += 0.42;
-    musicStep++;
+    nextNote += 0.42; musicStep++;
   }
 }
-function stopMusicPlayback() {
-  musicPlaying = false;
-  clearInterval(musicTimer);
-  if (musicAudio) musicAudio.pause();
-}
+function stopMusicPlayback() { clearInterval(musicTimer); if (musicAudio) musicAudio.pause(); }
 function startMusicPlayback() {
   if (!state.musicOn) return;
-  musicPlaying = true;
   if (CONFIG.musicFile) {
     if (!musicAudio) { musicAudio = new Audio(CONFIG.musicFile); musicAudio.loop = true; musicAudio.volume = 0.4; }
-    musicAudio.play().catch(() => {});
-    return;
+    musicAudio.play().catch(() => {}); return;
   }
-  clearInterval(musicTimer);
-  nextNote = audio().currentTime + 0.1;
-  musicTimer = setInterval(scheduleMusic, 100);
-}
-function setMusicPref(on) {
-  state.musicOn = on;
-  saveState();
-  document.getElementById("musicBtn").setAttribute("aria-pressed", on);
-  if (on && !document.getElementById("inside").hidden) startMusicPlayback();
-  else stopMusicPlayback();
+  clearInterval(musicTimer); nextNote = audio().currentTime + 0.1; musicTimer = setInterval(scheduleMusic, 100);
 }
 
 /* ===========================================================
-   POP-UP CARDS (one recipe per interactive object)
+   3. THREE.JS 3D ENGINE, LIGHTING & 360° ORBIT CONTROLS
+   =========================================================== */
+const container = document.getElementById("viewport");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.environment = createWarmEnvironment(renderer);
+
+const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.2, 120);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.068;
+controls.rotateSpeed = 0.85;
+controls.enablePan = false;
+controls.minDistance = 6.2;
+controls.maxDistance = 44;
+controls.minPolarAngle = 0.26;
+controls.maxPolarAngle = Math.PI * 0.485;
+
+// Global 3-Point + Hemisphere Lighting Rig (dynamically adapts to Day / Sunset / Night!)
+const hemiLight = new THREE.HemisphereLight(0xFFF6EA, 0xC8A890, 0.88);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight(0xFFF2DC, 1.55);
+sunLight.position.set(12, 18, 10);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(1024, 1024);
+sunLight.shadow.camera.near = 2;
+sunLight.shadow.camera.far = 48;
+sunLight.shadow.camera.left = -11;
+sunLight.shadow.camera.right = 11;
+sunLight.shadow.camera.top = 11;
+sunLight.shadow.camera.bottom = -11;
+sunLight.shadow.bias = -0.0005;
+sunLight.shadow.normalBias = 0.025;
+scene.add(sunLight);
+
+const fillLight = new THREE.DirectionalLight(0xE8D8F2, 0.35);
+fillLight.position.set(-10, 8, -10);
+scene.add(fillLight);
+
+// Build all 4 rich 3D spaces up-front for instant buttery switching!
+const spaces = {
+  garden: buildGardenScene(CONFIG),
+  living: buildLivingRoom(CONFIG),
+  bedroom: buildBedroom(CONFIG),
+  kitchen: buildKitchen(CONFIG)
+};
+Object.values(spaces).forEach(sp => { sp.root.visible = false; scene.add(sp.root); });
+spaces.bedroom.setLampOn(state.lampOn);
+
+const SPACE_META = {
+  garden:  { title: "Knock knock…", sub: `${CONFIG.herName}’s little cottage & garden`, hint: "Drag to rotate 360° · Scroll/pinch to zoom · Tap the rose door to come inside" },
+  living:  { title: `Welcome home, ${CONFIG.herName}`, sub: "Living room — rotate 360° to explore", hint: "Drag to rotate 360° · Tap sparkles or arched doorways to explore" },
+  bedroom: { title: `Welcome home, ${CONFIG.herName}`, sub: "Bedroom — rotate 360° to explore", hint: "Drag to rotate 360° · Tap the bedside lamp, diary, mirror, or teddy bear" },
+  kitchen: { title: `Welcome home, ${CONFIG.herName}`, sub: "Kitchen — rotate 360° to explore", hint: "Drag to rotate 360° · Spin the menu, brew tea, or check our bucket list" }
+};
+
+let activeSpaceKey = "garden";
+let activeSpace = spaces.garden;
+activeSpace.root.visible = true;
+
+// Responsive camera framing so both wide desktop AND narrow portrait phones see the full diorama!
+function syncCameraProjection() {
+  const aspect = window.innerWidth / window.innerHeight;
+  camera.aspect = aspect;
+  camera.fov = aspect < 1 ? Math.min(52, 36 / Math.pow(aspect, 0.42)) : 36;
+  camera.updateProjectionMatrix();
+}
+function getResponsiveCameraPos(preset) {
+  const aspect = window.innerWidth / window.innerHeight;
+  const distScale = aspect < 1 ? Math.min(1.85, 1.04 / Math.pow(aspect, 0.62)) : 1.0;
+  return preset.pos.clone().multiplyScalar(distScale);
+}
+
+// Smooth camera glide controller
+let camAnim = null;
+function glideCameraTo(pos, target, duration = 0.7) {
+  camAnim = {
+    startPos: camera.position.clone(),
+    startTgt: controls.target.clone(),
+    endPos: pos.clone(),
+    endTgt: target.clone(),
+    elapsed: 0,
+    duration
+  };
+}
+function setCameraImmediate(preset) {
+  syncCameraProjection();
+  camera.position.copy(getResponsiveCameraPos(preset));
+  controls.target.copy(preset.target);
+  controls.update();
+  camAnim = null;
+}
+setCameraImmediate(activeSpace.cameraPreset);
+
+/* ===========================================================
+   4. TIME OF DAY & SPECIAL DATE CELEBRATIONS
+   =========================================================== */
+const start = new Date(CONFIG.startYear, CONFIG.startMonth - 1, CONFIG.startDay);
+const MS_SECOND = 1000, MS_MINUTE = 60000, MS_HOUR = 3600000, MS_DAY = 86400000;
+const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+function autoTimeOfDay() { const h = new Date().getHours(); return h >= 19 || h < 6 ? "night" : h >= 17 ? "sunset" : "day"; }
+function activeTimeOfDay() { return state.todOverride === "auto" ? autoTimeOfDay() : state.todOverride; }
+
+function updateLighting() {
+  const tod = activeTimeOfDay(), night = tod === "night", sunset = tod === "sunset";
+  document.documentElement.setAttribute("data-tod", tod);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute("content", night ? "#1B1828" : sunset ? "#EFCFB8" : "#F3E9DE");
+
+  const labels = {
+    auto: { day: "☀️ Auto", sunset: "🌅 Auto", night: "🌙 Auto" }[autoTimeOfDay()],
+    day: "☀️ Day", sunset: "🌅 Sunset", night: "🌙 Night"
+  };
+  document.getElementById("todBtn").textContent = labels[state.todOverride];
+
+  if (night) {
+    hemiLight.color.setHex(0x6370AD); hemiLight.groundColor.setHex(0x1E182D); hemiLight.intensity = 0.36;
+    sunLight.color.setHex(0x8CA6E4); sunLight.intensity = 0.34; sunLight.position.set(-10, 16, 12);
+    fillLight.intensity = 0.16;
+    renderer.toneMappingExposure = 0.94;
+  } else if (sunset) {
+    hemiLight.color.setHex(0xFFD2A6); hemiLight.groundColor.setHex(0x9C6C60); hemiLight.intensity = 0.78;
+    sunLight.color.setHex(0xFF9F68); sunLight.intensity = 1.45; sunLight.position.set(16, 8, 12);
+    fillLight.intensity = 0.35;
+    renderer.toneMappingExposure = 1.04;
+  } else {
+    hemiLight.color.setHex(0xFFF7EC); hemiLight.groundColor.setHex(0xC8A98E); hemiLight.intensity = 0.92;
+    sunLight.color.setHex(0xFFF4DF); sunLight.intensity = 1.58; sunLight.position.set(12, 18, 10);
+    fillLight.intensity = 0.35;
+    renderer.toneMappingExposure = 1.08;
+  }
+  Object.values(spaces).forEach(sp => sp.setTimeOfDay(tod));
+}
+
+function detectSpecialDate() {
+  const now = new Date(), m = now.getMonth() + 1, d = now.getDate();
+  const mmdd = `${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  if (CONFIG.herBirthday && CONFIG.herBirthday === mmdd) return `🎂 Happy Birthday, ${CONFIG.herName}! Wishing you the sweetest year.`;
+  if (m === CONFIG.startMonth && d === CONFIG.startDay && now.getFullYear() > CONFIG.startYear) return `💍 Happy ${now.getFullYear() - CONFIG.startYear}-year Anniversary, ${CONFIG.herName}!`;
+  if (m === 2 && d === 14) return `🌹 Happy Valentine’s Day, ${CONFIG.herName}!`;
+  if (d === CONFIG.startDay && now >= start) {
+    const months = (now.getFullYear() - CONFIG.startYear) * 12 + (m - CONFIG.startMonth);
+    if (months > 0) return `🌸 Happy ${months}-month anniversary, ${CONFIG.herName}!`;
+  }
+  return "";
+}
+
+function burstHearts(count = 7, emoji = "♥") {
+  const layer = document.getElementById("floatLayer");
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement("span");
+    el.className = "float-heart";
+    el.textContent = Array.isArray(emoji) ? emoji[i % emoji.length] : emoji;
+    el.style.left = (38 + Math.random() * 24) + "vw";
+    el.style.top = (42 + Math.random() * 14) + "vh";
+    el.style.color = i % 2 ? "#C85B6E" : "#E68F9F";
+    el.style.setProperty("--dx", ((Math.random() - 0.5) * 70).toFixed(0) + "px");
+    el.style.animationDelay = (i * 0.08) + "s";
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 1800);
+  }
+}
+
+/* ===========================================================
+   5. PROJECTED 3D SPARKLE MARKERS & DISCOVERY TRACKER
+   =========================================================== */
+const sparkleLayer = document.getElementById("sparkleLayer");
+const ALL_DISCOVERABLE = Object.values(spaces).flatMap(sp => sp.hotspots.filter(h => !h.isDoor).map(h => h.id));
+let sparkleNodes = [];
+
+function rebuildSparkles() {
+  sparkleLayer.innerHTML = "";
+  sparkleNodes = [];
+  const foundSet = new Set(state.found);
+  activeSpace.hotspots.forEach(h => {
+    if (!h.isDoor && foundSet.has(h.id)) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "sparkle-pin" + (h.isDoor ? " door-pin" : "");
+    btn.setAttribute("aria-label", h.label);
+    btn.title = h.label;
+    btn.innerHTML = `<svg viewBox="-12 -12 24 24"><path d="M0-10L2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" fill="${h.isDoor ? '#FFE79E' : '#FFFBF0'}" stroke="#C85B6E" stroke-width="1.5"/></svg>`;
+    btn.onclick = () => { if (h.isDoor) openFrontDoor(); else openSpot(h.id); };
+    sparkleLayer.appendChild(btn);
+    sparkleNodes.push({ el: btn, worldPos: h.worldPos, anchor: h.anchor || null });
+  });
+}
+
+const projVec = new THREE.Vector3();
+function updateSparklePositions() {
+  const w = window.innerWidth, h = window.innerHeight;
+  sparkleNodes.forEach(({ el, worldPos, anchor }) => {
+    if (anchor && !anchor.visible) { el.style.display = "none"; return; }
+    projVec.copy(worldPos).project(camera);
+    const visible = projVec.z < 1 && projVec.x > -1.02 && projVec.x < 1.02 && projVec.y > -1.02 && projVec.y < 1.02;
+    el.style.display = visible ? "grid" : "none";
+    if (visible) {
+      el.style.left = ((projVec.x * 0.5 + 0.5) * w).toFixed(1) + "px";
+      el.style.top = ((-projVec.y * 0.5 + 0.5) * h).toFixed(1) + "px";
+    }
+  });
+}
+
+function syncTrackerUI() {
+  const total = ALL_DISCOVERABLE.length;
+  const foundCount = state.found.filter(id => ALL_DISCOVERABLE.includes(id)).length;
+  document.getElementById("trackerBtn").textContent = foundCount >= total ? "Found everything ♥" : `✨ ${foundCount} / ${total}`;
+  rebuildSparkles();
+}
+
+let toastTimer;
+function toast(text) {
+  const el = document.getElementById("toast");
+  el.textContent = text; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+}
+
+/* ===========================================================
+   6. SPACE SWITCHING & FRONT DOOR ENTRANCE ANIMATION
+   =========================================================== */
+let isTransitioning = false;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+async function switchSpace(key, playSteps = true) {
+  if (key === activeSpaceKey || isTransitioning) return;
+  isTransitioning = true;
+  if (playSteps) play("steps");
+  container.classList.add("fading");
+  await wait(260);
+
+  activeSpace.root.visible = false;
+  activeSpaceKey = key;
+  activeSpace = spaces[key];
+  activeSpace.root.visible = true;
+  spaces.garden.setDoorOpen(false);
+
+  const meta = SPACE_META[key];
+  document.getElementById("mainTitle").textContent = meta.title;
+  document.getElementById("mainSub").textContent = meta.sub;
+  document.getElementById("hintText").textContent = meta.hint;
+  document.querySelectorAll(".room-tab").forEach(t => t.classList.toggle("active", t.dataset.space === key));
+
+  setCameraImmediate(activeSpace.cameraPreset);
+  rebuildSparkles();
+
+  if (key === "garden") stopMusicPlayback();
+  else if (state.musicOn) startMusicPlayback();
+
+  await wait(50);
+  container.classList.remove("fading");
+  isTransitioning = false;
+}
+
+async function openFrontDoor() {
+  if (isTransitioning || activeSpaceKey !== "garden") return;
+  isTransitioning = true;
+  audio();
+  play("knock");
+  await wait(440);
+  spaces.garden.setDoorOpen(true);
+  // Smooth cinematic camera zoom right toward the glowing open front door!
+  glideCameraTo(new THREE.Vector3(0.4, 2.3, 4.4), new THREE.Vector3(0, 1.4, -2.0), 0.85);
+  await wait(780);
+  container.classList.add("fading");
+  await wait(280);
+
+  activeSpace.root.visible = false;
+  activeSpaceKey = "living";
+  activeSpace = spaces.living;
+  activeSpace.root.visible = true;
+  spaces.garden.setDoorOpen(false);
+
+  const meta = SPACE_META.living;
+  document.getElementById("mainTitle").textContent = meta.title;
+  document.getElementById("mainSub").textContent = meta.sub;
+  document.getElementById("hintText").textContent = meta.hint;
+  document.querySelectorAll(".room-tab").forEach(t => t.classList.toggle("active", t.dataset.space === "living"));
+
+  setCameraImmediate(activeSpace.cameraPreset);
+  rebuildSparkles();
+  if (state.musicOn) startMusicPlayback();
+  if (detectSpecialDate()) burstHearts(9, ["♥", "🌹", "✨"]);
+
+  await wait(50);
+  container.classList.remove("fading");
+  isTransitioning = false;
+}
+
+/* ===========================================================
+   7. RAYCASTED 3D HOVER & TAP INTERACTION (Drag-Safe!)
+   =========================================================== */
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+const hoverTag = document.getElementById("hoverTag");
+let downPos = { x: 0, y: 0 }, isPointerDown = false;
+
+function hitTest(clientX, clientY) {
+  pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+  pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObjects(activeSpace.root.children, true);
+  for (const h of hits) {
+    // Skip invisible walls or invisible helpers unless tagged with spotId/goTo
+    let obj = h.object;
+    while (obj && obj !== activeSpace.root) {
+      if (!obj.visible && !obj.userData.spotId && !obj.userData.goTo) break;
+      if (obj.userData.spotId || obj.userData.goTo) {
+        // Ensure parent wall isn't hidden
+        let p = obj.parent, hiddenParent = false;
+        while (p && p !== activeSpace.root) { if (!p.visible) { hiddenParent = true; break; } p = p.parent; }
+        if (!hiddenParent) return obj.userData;
+      }
+      obj = obj.parent;
+    }
+  }
+  return null;
+}
+
+renderer.domElement.addEventListener("pointerdown", e => {
+  isPointerDown = true;
+  downPos = { x: e.clientX, y: e.clientY };
+  container.classList.add("dragging");
+});
+window.addEventListener("pointerup", e => {
+  if (!isPointerDown) return;
+  isPointerDown = false;
+  container.classList.remove("dragging");
+  const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+  if (dist > 6 || panel.open) return;
+  const hit = hitTest(e.clientX, e.clientY);
+  if (!hit) return;
+  if (hit.spotId === "frontdoor") openFrontDoor();
+  else if (hit.goTo) switchSpace(hit.goTo);
+  else if (hit.spotId) openSpot(hit.spotId);
+});
+
+renderer.domElement.addEventListener("pointermove", e => {
+  if (isPointerDown || panel.open) { hoverTag.classList.remove("show"); return; }
+  const hit = hitTest(e.clientX, e.clientY);
+  if (hit) {
+    container.classList.add("pointer");
+    hoverTag.textContent = hit.label || "";
+    hoverTag.style.left = e.clientX + "px";
+    hoverTag.style.top = e.clientY + "px";
+    hoverTag.classList.add("show");
+    if (activeSpaceKey === "garden") spaces.garden.setDoorHover(hit.spotId === "frontdoor");
+  } else {
+    container.classList.remove("pointer");
+    hoverTag.classList.remove("show");
+    if (activeSpaceKey === "garden") spaces.garden.setDoorHover(false);
+  }
+});
+
+/* ===========================================================
+   8. POP-UP CARDS & ALL INTERACTIVE FEATURES
    =========================================================== */
 const panel = document.getElementById("panel");
 const body = document.getElementById("panelBody");
 const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const parseDate = t => { const [y, m, d] = t.split("-").map(Number); return new Date(y, m - 1, d); };
 const pick = list => list[Math.floor(Math.random() * list.length)];
-
 let deck = [], drawn = 0, photoIndex = 0;
-function shuffle(list) {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
+function shuffle(list) { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function nextReason() { if (!deck.length) deck = shuffle(CONFIG.reasons); drawn++; return deck.pop(); }
 
+function updateCounter() {
+  const diff = Math.max(0, Date.now() - start.getTime());
+  const d = Math.floor(diff / MS_DAY), h = Math.floor((diff % MS_DAY) / MS_HOUR), m = Math.floor((diff % MS_HOUR) / MS_MINUTE), s = Math.floor((diff % MS_MINUTE) / MS_SECOND);
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set("pDays", d.toLocaleString()); set("pDaysLbl", d === 1 ? "day" : "days");
+  set("pHours", h); set("pHoursLbl", h === 1 ? "hour" : "hours");
+  set("pMinutes", m); set("pMinutesLbl", m === 1 ? "minute" : "minutes");
+  set("pSeconds", s); set("pSecondsLbl", s === 1 ? "second" : "seconds");
+}
+
 const PANELS = {
-  // ---- Outside Garden Spots ----
   pond() {
     const allWishes = [...state.wishes, ...CONFIG.initialWishes];
     const items = allWishes.slice(0, 6).map(w => `<div class="list-item"><span>🪷</span><div>${esc(w)}</div></div>`).join("");
@@ -2267,37 +1052,23 @@ const PANELS = {
       <form class="wish-form" id="wishForm">
         <input class="wish-input" id="wishInput" type="text" maxlength="120" placeholder="Make a wish…" autocomplete="off" required>
         <button class="pill-btn" type="submit" style="margin-top:0">Toss</button>
-      </form>
-      <div class="list">${items}</div>`;
+      </form><div class="list">${items}</div>`;
     document.getElementById("wishForm").onsubmit = e => {
       e.preventDefault();
       const val = document.getElementById("wishInput").value.trim();
       if (!val) return;
-      state.wishes.unshift(val);
-      saveState();
-      play("splash");
-      burstHearts(5, ["✨", "🪷", "♥"]);
-      toast("Wish dropped into the pond");
-      PANELS.pond();
+      state.wishes.unshift(val); saveState(); play("splash"); burstHearts(5, ["✨", "🪷", "♥"]); toast("Wish dropped into the pond"); PANELS.pond();
     };
   },
   gazebo() {
-    body.innerHTML = `<h2>Under the gazebo</h2>
-      <p class="big-hand pop-in">${esc(CONFIG.gardenNote)}</p>
+    body.innerHTML = `<h2>Under the gazebo</h2><p class="big-hand pop-in">${esc(CONFIG.gardenNote)}</p>
       <p class="muted">You can always come sit here whenever the world feels loud.</p>`;
   },
   flowers() {
-    body.innerHTML = `<h2>Roses &amp; wildflowers</h2>
-      <p class="big-hand pop-in">${esc(CONFIG.flowerMessage)}</p>
+    body.innerHTML = `<h2>Roses &amp; wildflowers</h2><p class="big-hand pop-in">${esc(CONFIG.flowerMessage)}</p>
       <button class="pill-btn" id="pickBouquet" type="button">Pick a fresh bouquet 💐</button>`;
-    document.getElementById("pickBouquet").onclick = () => {
-      play("sparkle");
-      burstHearts(9, ["🌹", "🌸", "🌼", "💐", "🌷"]);
-      toast("A fresh bouquet for you!");
-    };
+    document.getElementById("pickBouquet").onclick = () => { play("sparkle"); burstHearts(9, ["🌹", "🌸", "🌼", "💐", "🌷"]); toast("A fresh bouquet for you!"); };
   },
-
-  // ---- Living Room Spots ----
   clock() {
     const monthName = MONTH_NAMES[(CONFIG.startMonth - 1) % 12] || "April";
     body.innerHTML = `<h2>Our time together</h2><p>We’ve been together for</p>
@@ -2315,8 +1086,7 @@ const PANELS = {
       body.innerHTML = `<h2>A heart from the jar</h2><p class="big-hand pop-in">${esc(nextReason())}</p>
         <p class="muted">Reason #${drawn}</p><button class="pill-btn" id="another" type="button">Take another heart</button>`;
       document.getElementById("another").onclick = () => { play("chime"); burstHearts(4, "♥"); show(); };
-    };
-    show();
+    }; show();
   },
   letters() {
     const today = new Date();
@@ -2341,35 +1111,22 @@ const PANELS = {
   },
   window() {
     const t = activeTimeOfDay(), h = new Date().getHours();
-    const line = t === "night" ? (h < 6 && state.todOverride === "auto"
-                    ? "It’s so late! Go to sleep, I’ll be in your dreams."
-                    : "The stars are out. Every one of them is a goodnight from me.")
+    const line = t === "night" ? (h < 6 && state.todOverride === "auto" ? "It’s so late! Go to sleep, I’ll be in your dreams." : "The stars are out. Every one of them is a goodnight from me.")
                  : t === "sunset" ? "Look at that sunset. I wish I was watching it with you."
-                 : h < 12 ? "Good morning, sunshine. The sky’s pretty, but you’re prettier."
-                 : "Afternoon already. Have you eaten? Go get a snack.";
+                 : h < 12 ? "Good morning, sunshine. The sky’s pretty, but you’re prettier." : "Afternoon already. Have you eaten? Go get a snack.";
     body.innerHTML = `<h2>Looking outside</h2><p class="big-hand">${line}</p>`;
   },
   cat() {
     const render = () => {
-      body.innerHTML = `<h2>${esc(CONFIG.catName)} is napping</h2>
-        <p class="big-hand pop-in">Purr… purr…</p>
+      body.innerHTML = `<h2>${esc(CONFIG.catName)} is napping</h2><p class="big-hand pop-in">Purr… purr…</p>
         <p class="muted">${esc(CONFIG.catName)} says you’re the best person in the house. (I agree.)</p>
         ${state.pets > 0 ? `<p class="muted">Petted ${state.pets} time${state.pets === 1 ? "" : "s"} across your visits ♥</p>` : ""}
-        <button class="pill-btn" id="petCat" type="button">Pet ${esc(CONFIG.catName)} 🐾</button>`;
-      document.getElementById("petCat").onclick = () => {
-        state.pets++; saveState();
-        play("purr");
-        burstHearts(5, ["♥", "♡", "✨"]);
-        render();
-      };
-    };
-    render();
+        <button class="pill-btn" id="petCat" type="button">Pet ${esc(CONFIG.catName)} ♥</button>`;
+      document.getElementById("petCat").onclick = () => { state.pets++; saveState(); play("purr"); burstHearts(5, ["♥", "♡", "✨"]); render(); };
+    }; render();
   },
   photos() {
-    if (!CONFIG.photos.length) {
-      body.innerHTML = `<h2>Our memories</h2><p>Photos of us are coming here soon.</p><p class="muted">This wall is still being decorated.</p>`;
-      return;
-    }
+    if (!CONFIG.photos.length) { body.innerHTML = `<h2>Our memories</h2><p>Photos of us are coming here soon.</p><p class="muted">This wall is still being decorated.</p>`; return; }
     const total = CONFIG.photos.length, p = CONFIG.photos[photoIndex];
     body.innerHTML = `<h2>Our memories</h2><img class="photo pop-in" src="${esc(p.src)}" alt="${esc(p.caption || "Photo of us")}">
       <p class="big-hand">${esc(p.caption || "")}</p><p class="muted">${photoIndex + 1} of ${total}</p>
@@ -2380,30 +1137,21 @@ const PANELS = {
     }
   },
   radio() {
-    if (!CONFIG.songs.length) {
-      body.innerHTML = `<h2>Our songs</h2><p>A playlist of songs that remind me of you is coming soon.</p><p class="muted">Tune in later.</p>`;
-      return;
-    }
+    if (!CONFIG.songs.length) { body.innerHTML = `<h2>Our songs</h2><p>A playlist of songs that remind me of you is coming soon.</p><p class="muted">Tune in later.</p>`; return; }
     const list = CONFIG.songs.map(s => `<div class="list-item"><span>🎵</span><div>${esc(s.title)}<small>${esc(s.artist)}</small>
       <small>${esc(s.note)}</small>${s.link ? `<small><a href="${esc(s.link)}" target="_blank" rel="noopener">Listen</a></small>` : ""}</div></div>`).join("");
     body.innerHTML = `<h2>Our songs</h2><div class="list">${list}</div>`;
   },
-
-  // ---- Bedroom Spots ----
   bedwindow() {
     const t = activeTimeOfDay();
-    const msg = t === "night"
-      ? "The garden fireflies are dancing below. Close your eyes and make a quiet wish."
-      : t === "sunset"
-      ? "Golden hour drifting through the curtains — everything feels softer with you."
-      : "A soft breeze from the rose garden is drifting right into our bedroom.";
-    body.innerHTML = `<h2>Bedroom window</h2><p class="big-hand pop-in">${msg}</p>
-      <p class="muted">Try switching Day, Sunset, and Night in the top bar anytime.</p>`;
+    const msg = t === "night" ? "The garden fireflies are dancing below. Close your eyes and make a quiet wish."
+              : t === "sunset" ? "Golden hour drifting through the curtains — everything feels softer with you."
+              : "A soft breeze from the rose garden is drifting right into our bedroom.";
+    body.innerHTML = `<h2>Bedroom window</h2><p class="big-hand pop-in">${msg}</p><p class="muted">Try switching Day, Sunset, and Night in the top bar anytime.</p>`;
   },
   mirror() { body.innerHTML = `<h2>Mirror, mirror</h2><p class="big-hand">${esc(CONFIG.mirrorMessage)}</p>`; },
   teddy() {
-    state.hugs++; saveState();
-    burstHearts(6, ["♥", "🧸"]);
+    state.hugs++; saveState(); burstHearts(6, ["♥", "🧸"]);
     body.innerHTML = `<h2>Bear hug!</h2>
       <p class="big-hand pop-in">${state.hugs === 1 ? "You hugged the bear. That hug was from me." : `That’s ${state.hugs} hugs saved up. Every single one is from me.`}</p>
       <button class="pill-btn" id="hugAgain" type="button">Hug again 🧸</button>`;
@@ -2414,45 +1162,30 @@ const PANELS = {
     const entries = CONFIG.diary.map(e => `<div><b>${esc(e.date)}</b><p>${esc(e.text)}</p></div>`).join("");
     body.innerHTML = `<h2>Our diary</h2><div class="diary">${entries}</div><p class="muted">More pages are being written…</p>`;
   },
-
-  // ---- Kitchen Spots ----
   plant() {
     const days = Math.max(0, Math.floor((Date.now() - start.getTime()) / MS_DAY));
-    const stageInfo = days >= 180
-      ? ["Stage 4: In full rose bloom 🌹", "Look how much our little rose plant has grown with us."]
-      : days >= 60
-      ? ["Stage 3: First rosebud 🌸", "A rosebud opened up — blooming right alongside us."]
-      : days >= 14
-      ? ["Stage 2: Growing leafy 🌿", "New leaves are unfolding every week we’re together."]
-      : ["Stage 1: Fresh little sprout 🌱", "Just planted on the sunny sill — watch it grow as our days add up."];
-    body.innerHTML = `<h2>Our growing rose plant</h2>
-      <span class="growth-pill">${stageInfo[0]}</span>
-      <p class="big-hand pop-in" style="margin-top:0.75rem">${stageInfo[1]}</p>
-      <p class="muted">Day ${days.toLocaleString()} on the sunlit kitchen sill.</p>`;
+    const stageInfo = days >= 180 ? ["Stage 4: In full rose bloom 🌹", "Look how much our little rose plant has grown with us."]
+                    : days >= 60 ? ["Stage 3: First rosebud 🌸", "A rosebud opened up — blooming right alongside us."]
+                    : days >= 14 ? ["Stage 2: Growing leafy 🌿", "New leaves are unfolding every week we’re together."]
+                    : ["Stage 1: Fresh little sprout 🌱", "Just planted on the sunny sill — watch it grow as our days add up."];
+    body.innerHTML = `<h2>Our growing rose plant</h2><span class="growth-pill">${stageInfo[0]}</span>
+      <p class="big-hand pop-in" style="margin-top:0.75rem">${stageInfo[1]}</p><p class="muted">Day ${days.toLocaleString()} on the sunlit kitchen sill.</p>`;
   },
   menu() {
-    const render = (choice) => {
+    const render = choice => {
       body.innerHTML = `<h2>What should we eat?</h2>
-        <div class="spinner-box">
-          <div class="spinner-result pop-in">${choice ? `${choice.emoji} ${esc(choice.name)}` : "Tap spin for today’s pick!"}</div>
-          ${choice ? `<p class="muted" style="margin-top:0.35rem">${esc(choice.note)}</p>` : ""}
-        </div>
+        <div class="spinner-box"><div class="spinner-result pop-in">${choice ? `${choice.emoji} ${esc(choice.name)}` : "Tap spin for today’s pick!"}</div>
+        ${choice ? `<p class="muted" style="margin-top:0.35rem">${esc(choice.note)}</p>` : ""}</div>
         <button class="pill-btn" id="spinBtn" type="button">Spin the menu 🎲</button>`;
-      document.getElementById("spinBtn").onclick = () => {
-        play("spin");
-        render(pick(CONFIG.foods));
-      };
-    };
-    render(null);
+      document.getElementById("spinBtn").onclick = () => { play("spin"); render(pick(CONFIG.foods)); };
+    }; render(null);
   },
   tea() {
     const list = CONFIG.teaMenu.map((t, i) => `<button class="list-item" type="button" data-tea="${i}"><span>${t.emoji}</span><div>${esc(t.name)}</div></button>`).join("");
     body.innerHTML = `<h2>Kettle’s on</h2><p class="muted">Pick a cozy drink and I’ll pour you a cup:</p><div class="list">${list}</div>`;
     body.querySelectorAll("[data-tea]").forEach(btn => btn.onclick = () => {
-      const t = CONFIG.teaMenu[btn.dataset.tea];
-      play("kettle");
-      body.innerHTML = `<h2>${t.emoji} ${esc(t.name)}</h2>
-        <p class="big-hand pop-in">${esc(t.msg)}</p>
+      const t = CONFIG.teaMenu[btn.dataset.tea]; play("kettle");
+      body.innerHTML = `<h2>${t.emoji} ${esc(t.name)}</h2><p class="big-hand pop-in">${esc(t.msg)}</p>
         <button class="pill-btn ghost" id="moreTea" type="button">Pour another cup</button>`;
       document.getElementById("moreTea").onclick = PANELS.tea;
     });
@@ -2461,276 +1194,134 @@ const PANELS = {
     const done = new Set(state.bucketDone);
     const items = CONFIG.bucketList.map((item, i) => {
       const isDone = done.has(i);
-      return `<button class="list-item ${isDone ? "checked" : ""}" type="button" data-bucket="${i}">
-        <span>${isDone ? "💖" : "🤍"}</span>
-        <div class="item-title">${esc(item)}</div>
-      </button>`;
+      return `<button class="list-item ${isDone ? "checked" : ""}" type="button" data-bucket="${i}"><span>${isDone ? "💖" : "🤍"}</span><div class="item-title">${esc(item)}</div></button>`;
     }).join("");
-    body.innerHTML = `<h2>Our little bucket list</h2>
-      <p class="muted">Tap any magnet to check off things we’ve done together.</p>
-      <div class="list">${items}</div>`;
+    body.innerHTML = `<h2>Our little bucket list</h2><p class="muted">Tap any magnet to check off things we’ve done together.</p><div class="list">${items}</div>`;
     body.querySelectorAll("[data-bucket]").forEach(btn => btn.onclick = () => {
       const idx = Number(btn.dataset.bucket);
       if (done.has(idx)) done.delete(idx); else { done.add(idx); play("chime"); burstHearts(4, "♥"); }
-      state.bucketDone = [...done];
-      saveState();
-      PANELS.fridge();
+      state.bucketDone = [...done]; saveState(); PANELS.fridge();
     });
   },
-
-  // ---- House Discovery Map & Completion Secret ----
   map() {
-    const rooms = [
+    const foundSet = new Set(state.found);
+    const rows = [
       { id: "garden", name: "Garden", emoji: "🌹" },
       { id: "living", name: "Living room", emoji: "🛋️" },
       { id: "bedroom", name: "Bedroom", emoji: "🛏️" },
       { id: "kitchen", name: "Kitchen", emoji: "🍵" }
-    ];
-    const foundSet = new Set(state.found);
-    const rows = rooms.map(r => {
-      const spots = [...document.querySelectorAll(`#${r.id} .spot[data-spot]`)].map(el => el.dataset.spot);
+    ].map(r => {
+      const spots = spaces[r.id].hotspots.filter(h => !h.isDoor).map(h => h.id);
       const count = spots.filter(id => foundSet.has(id)).length;
-      return `<button class="list-item" type="button" data-jump="${r.id}">
-        <span>${r.emoji}</span>
-        <div>${r.name}<small>${count === spots.length ? "All discovered ♥" : `${count} of ${spots.length} discovered`}</small></div>
-      </button>`;
+      return `<button class="list-item" type="button" data-jump="${r.id}"><span>${r.emoji}</span>
+        <div>${r.name}<small>${count === spots.length ? "All discovered ♥" : `${count} of ${spots.length} discovered`}</small></div></button>`;
     }).join("");
-    body.innerHTML = `<h2>House &amp; garden map</h2>
-      <p class="muted">Jump to any space to keep exploring.</p>
-      <div class="list">${rows}</div>
+    body.innerHTML = `<h2>House &amp; garden map</h2><p class="muted">Jump to any 3D space to keep exploring.</p><div class="list">${rows}</div>
       ${state.found.length ? `<button class="pill-btn ghost" id="resetHunt" type="button">Replay sparkle hunt</button>` : ""}`;
-    body.querySelectorAll("[data-jump]").forEach(btn => btn.onclick = () => {
-      const target = btn.dataset.jump;
-      panel.close();
-      if (target === "garden") stepOutside();
-      else {
-        if (document.getElementById("inside").hidden) enterHouseInstant(target);
-        else goTo(target);
-      }
-    });
+    body.querySelectorAll("[data-jump]").forEach(btn => btn.onclick = () => { panel.close(); switchSpace(btn.dataset.jump); });
     const resetBtn = document.getElementById("resetHunt");
-    if (resetBtn) resetBtn.onclick = () => {
-      state.found = []; state.secretShown = false; saveState();
-      syncFoundUI();
-      toast("Sparkles restored!");
-      panel.close();
-    };
+    if (resetBtn) resetBtn.onclick = () => { state.found = []; state.secretShown = false; saveState(); syncTrackerUI(); toast("Sparkles restored!"); panel.close(); };
   },
   secret() {
     burstHearts(12, ["♥", "🌹", "✨"]);
-    body.innerHTML = `<h2>You found everything ♥</h2>
-      <p class="big-hand pop-in">${esc(CONFIG.secretMessage)}</p>
+    body.innerHTML = `<h2>You found everything ♥</h2><p class="big-hand pop-in">${esc(CONFIG.secretMessage)}</p>
       <button class="pill-btn ghost" id="replayHunt" type="button">Replay sparkle hunt</button>`;
-    document.getElementById("replayHunt").onclick = () => {
-      state.found = []; state.secretShown = false; saveState();
-      syncFoundUI();
-      toast("Sparkles restored!");
-      panel.close();
-    };
+    document.getElementById("replayHunt").onclick = () => { state.found = []; state.secretShown = false; saveState(); syncTrackerUI(); toast("Sparkles restored!"); panel.close(); };
   }
 };
 
 const SPOT_SOUNDS = { cat: "purr", letters: "rustle", diary: "rustle", lamp: "click", pond: "splash", tea: "kettle", flowers: "sparkle", plant: "sparkle" };
 
-/* ===========================================================
-   EXPLORING, ROOM NAVIGATION & TRACKER
-   =========================================================== */
-let currentRoom = "living";
-const allSpots = () => [...document.querySelectorAll(".spot[data-spot]")];
-
-function syncFoundUI() {
-  const foundSet = new Set(state.found);
-  document.querySelectorAll(".spot[data-spot]").forEach(el => {
-    el.classList.toggle("found", foundSet.has(el.dataset.spot));
-  });
-  document.querySelectorAll(".sparkle-wrap[data-sparkle]").forEach(el => {
-    el.classList.toggle("found", foundSet.has(el.dataset.sparkle));
-  });
-  const total = allSpots().length;
-  const text = foundSet.size >= total ? "Found everything ♥" : `✨ ${foundSet.size} / ${total}`;
-  document.querySelectorAll(".tracker-btn").forEach(btn => { btn.textContent = text; });
-}
-
-let toastTimer;
-function toast(text) {
-  const el = document.getElementById("toast");
-  el.textContent = text; el.classList.add("show");
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
-}
-
 function checkSecret() {
-  const total = allSpots().length;
-  if (state.found.length >= total && !state.secretShown) {
-    state.secretShown = true;
-    saveState();
+  const foundCount = state.found.filter(id => ALL_DISCOVERABLE.includes(id)).length;
+  if (foundCount >= ALL_DISCOVERABLE.length && !state.secretShown) {
+    state.secretShown = true; saveState();
     setTimeout(() => { play("sparkle"); PANELS.secret(); panel.showModal(); }, 380);
   }
 }
 
 function openSpot(id) {
-  if (!state.found.includes(id)) {
-    state.found.push(id);
-    saveState();
-    syncFoundUI();
-  }
+  audio();
+  if (!state.found.includes(id)) { state.found.push(id); saveState(); syncTrackerUI(); }
   play(SPOT_SOUNDS[id] || "chime");
-
   if (id === "lamp") {
-    state.lampOn = !state.lampOn;
-    saveState();
-    updateLighting();
+    state.lampOn = !state.lampOn; saveState();
+    spaces.bedroom.setLampOn(state.lampOn);
     toast(state.lampOn ? "Lamp on" : "Lamp off. Cozy.");
-    checkSecret();
-    return;
+    checkSecret(); return;
   }
-  if (PANELS[id]) {
-    PANELS[id]();
-    panel.showModal();
-  }
+  if (PANELS[id]) { PANELS[id](); panel.showModal(); }
 }
 
-async function goTo(room) {
-  if (room === currentRoom) return;
-  play("steps");
-  const from = document.getElementById(currentRoom), to = document.getElementById(room);
-  from.classList.add("leaving");
-  await wait(320);
-  from.toggleAttribute("hidden", true); from.classList.remove("leaving");
-  to.toggleAttribute("hidden", false); to.classList.remove("entering"); void to.getBoundingClientRect(); to.classList.add("entering");
-  currentRoom = room;
-  document.getElementById("roomName").textContent = ROOMS[room].label;
-  document.querySelectorAll(".room-tab").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === room));
-  to.querySelector("[data-go]")?.focus({ preventScroll: true });
-}
-
-function setupClicks() {
-  document.querySelectorAll(".room, #garden").forEach(svg => {
-    const act = el => el.dataset.go ? goTo(el.dataset.go) : openSpot(el.dataset.spot);
-    svg.addEventListener("click", e => {
-      const doorEl = e.target.closest("#frontDoorSpot");
-      if (doorEl) { openFrontDoor(); return; }
-      const el = e.target.closest(".spot");
-      if (el) act(el);
-    });
-    svg.addEventListener("keydown", e => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      const doorEl = e.target.closest("#frontDoorSpot");
-      if (doorEl) { e.preventDefault(); openFrontDoor(); return; }
-      const el = e.target.closest(".spot");
-      if (el) { e.preventDefault(); act(el); }
-    });
-  });
-
-  document.querySelectorAll(".room-tab").forEach(tab => {
-    tab.addEventListener("click", () => goTo(tab.dataset.tab));
-  });
-
-  document.querySelectorAll(".tracker-btn").forEach(btn => {
-    btn.addEventListener("click", () => { play("chime"); PANELS.map(); panel.showModal(); });
-  });
-
-  const todCycle = ["auto", "day", "sunset", "night"];
-  document.querySelectorAll(".tod-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const idx = (todCycle.indexOf(state.todOverride) + 1) % todCycle.length;
-      state.todOverride = todCycle[idx];
-      saveState();
-      play("click");
-      updateLighting();
-      const names = { auto: "Lighting: Real time", day: "Lighting: Sunny day", sunset: "Lighting: Golden sunset", night: "Lighting: Starry night" };
-      toast(names[state.todOverride]);
-    });
-  });
-}
-
+/* ===========================================================
+   9. HUD CONTROLS & RENDER LOOP
+   =========================================================== */
+document.querySelectorAll(".room-tab").forEach(tab => tab.onclick = () => { audio(); switchSpace(tab.dataset.space); });
+document.getElementById("trackerBtn").onclick = () => { audio(); play("chime"); PANELS.map(); panel.showModal(); };
+document.getElementById("resetCamBtn").onclick = () => {
+  play("click");
+  syncCameraProjection();
+  glideCameraTo(getResponsiveCameraPos(activeSpace.cameraPreset), activeSpace.cameraPreset.target, 0.55);
+};
+const todCycle = ["auto", "day", "sunset", "night"];
+document.getElementById("todBtn").onclick = () => {
+  audio();
+  state.todOverride = todCycle[(todCycle.indexOf(state.todOverride) + 1) % todCycle.length];
+  saveState(); play("click"); updateLighting();
+  toast({ auto: "Lighting: Real time", day: "Lighting: Sunny day", sunset: "Lighting: Golden sunset", night: "Lighting: Starry night" }[state.todOverride]);
+};
+document.getElementById("musicBtn").onclick = () => {
+  audio(); state.musicOn = !state.musicOn; saveState();
+  document.getElementById("musicBtn").setAttribute("aria-pressed", state.musicOn);
+  if (state.musicOn && activeSpaceKey !== "garden") startMusicPlayback(); else stopMusicPlayback();
+};
+document.getElementById("soundBtn").onclick = () => {
+  state.soundsOn = !state.soundsOn; saveState();
+  document.getElementById("soundBtn").setAttribute("aria-pressed", state.soundsOn);
+};
 document.getElementById("closePanel").onclick = () => panel.close();
 panel.addEventListener("click", e => { if (e.target === panel) panel.close(); });
 panel.addEventListener("close", checkSecret);
 
-document.getElementById("musicBtn").onclick = () => setMusicPref(!state.musicOn);
-document.getElementById("soundBtn").onclick = () => {
-  state.soundsOn = !state.soundsOn;
-  saveState();
-  document.getElementById("soundBtn").setAttribute("aria-pressed", state.soundsOn);
-};
+window.addEventListener("resize", () => {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  setCameraImmediate(activeSpace.cameraPreset);
+});
 
-/* ===========================================================
-   FRONT DOOR ENTRANCE & STEPPING BACK INTO THE GARDEN
-   =========================================================== */
-const outside = document.getElementById("outside"), inside = document.getElementById("inside");
-const gardenSvg = document.getElementById("garden");
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const wait = ms => new Promise(r => setTimeout(r, reduceMotion ? 0 : ms));
-let isOpening = false;
-
-async function openFrontDoor() {
-  if (isOpening) return;
-  isOpening = true;
-  audio();
-  play("knock");
-  await wait(480);
-  gardenSvg.classList.add("garden-open");
-  await wait(650);
-  const doorEl = document.getElementById("frontDoorSpot");
-  const b = doorEl.getBoundingClientRect();
-  outside.style.transformOrigin = (b.left + b.width / 2) + "px " + (b.top + b.height / 2) + "px";
-  outside.classList.add("zoom");
-  await wait(780);
-  outside.hidden = true;
-  inside.hidden = false;
-  inside.classList.add("show");
-  window.scrollTo(0, 0);
-  if (state.musicOn) startMusicPlayback();
-  if (detectSpecialDate()) burstHearts(9, ["♥", "🌹", "✨"]);
-  isOpening = false;
-}
-
-function enterHouseInstant(room) {
-  audio();
-  outside.hidden = true;
-  inside.hidden = false;
-  inside.classList.add("show");
-  if (state.musicOn) startMusicPlayback();
-  if (room && room !== currentRoom) goTo(room);
-}
-
-function stepOutside() {
-  stopMusicPlayback(); // preserves state.musicOn preference!
-  inside.hidden = true; inside.classList.remove("show");
-  outside.classList.remove("zoom"); gardenSvg.classList.remove("garden-open");
-  outside.hidden = false;
-  window.scrollTo(0, 0);
-  document.getElementById("frontDoorSpot")?.focus({ preventScroll: true });
-}
-document.getElementById("leave").addEventListener("click", stepOutside);
-
-/* ===========================================================
-   START
-   =========================================================== */
-document.getElementById("outsideSub").textContent = `${CONFIG.herName}’s little cottage & garden`;
-document.getElementById("welcome").textContent = "Welcome home, " + CONFIG.herName;
+// Initial HUD & Special Date setup
+document.getElementById("mainSub").textContent = SPACE_META.garden.sub;
 document.getElementById("musicBtn").setAttribute("aria-pressed", state.musicOn);
 document.getElementById("soundBtn").setAttribute("aria-pressed", state.soundsOn);
-
 const specialMsg = detectSpecialDate();
-if (specialMsg) {
-  ["celebrationOutside", "celebrationInside"].forEach(id => {
-    const el = document.getElementById(id);
-    el.textContent = specialMsg;
-    el.hidden = false;
-  });
-}
+if (specialMsg) { const b = document.getElementById("celebrationBanner"); b.textContent = specialMsg; b.hidden = false; }
 
-buildGarden();
-buildLiving();
-buildBedroom();
-buildKitchen();
-setupClicks();
-syncFoundUI();
-updateClock();
+syncTrackerUI();
 updateLighting();
-setInterval(() => { updateClock(); updateCounter(); }, 1000);
+setInterval(updateCounter, 1000);
 setInterval(() => { if (state.todOverride === "auto") updateLighting(); }, 60000);
+
+// Smooth 60fps Three.js animation loop
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  if (camAnim) {
+    camAnim.elapsed += dt;
+    const p = Math.min(1, camAnim.elapsed / camAnim.duration);
+    const ease = 1 - Math.pow(1 - p, 3);
+    camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+    controls.target.lerpVectors(camAnim.startTgt, camAnim.endTgt, ease);
+    if (p >= 1) camAnim = null;
+  }
+
+  controls.update();
+  activeSpace.update(t, dt, camera);
+  updateSparklePositions();
+  renderer.render(scene, camera);
+}
+animate();
 </script>
 </body>
 </html>
