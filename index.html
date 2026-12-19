@@ -719,7 +719,7 @@ spaces.bedroom.setLampOn(state.lampOn);
 const SPACE_META = {
   garden:  { title: "Knock knock…", sub: `${CONFIG.herName}’s little cottage & garden`, hint: "Drag to rotate 360° · Scroll/pinch to zoom · Tap the rose door to come inside" },
   living:  { title: `Welcome home, ${CONFIG.herName}`, sub: "Living room — rotate 360° to explore", hint: "Drag to rotate 360° · Tap sparkles or arched doorways to explore" },
-  bedroom: { title: `Welcome home, ${CONFIG.herName}`, sub: "Bedroom — rotate 360° to explore", hint: "Drag to rotate 360° · Tap the bedside lamp, diary, mirror, or teddy bear" },
+  bedroom: { title: `Welcome home, ${CONFIG.herName}`, sub: "Bedroom — rotate 360° to explore", hint: "Drag to rotate 360° · Tap the bedside lamp, diary, mirror, or Cinnamoroll" },
   kitchen: { title: `Welcome home, ${CONFIG.herName}`, sub: "Kitchen — rotate 360° to explore", hint: "Drag to rotate 360° · Spin the menu, brew tea, or check our bucket list" }
 };
 
@@ -1151,10 +1151,10 @@ const PANELS = {
   },
   mirror() { body.innerHTML = `<h2>Mirror, mirror</h2><p class="big-hand">${esc(CONFIG.mirrorMessage)}</p>`; },
   teddy() {
-    state.hugs++; saveState(); burstHearts(6, ["♥", "🧸"]);
-    body.innerHTML = `<h2>Bear hug!</h2>
-      <p class="big-hand pop-in">${state.hugs === 1 ? "You hugged the bear. That hug was from me." : `That’s ${state.hugs} hugs saved up. Every single one is from me.`}</p>
-      <button class="pill-btn" id="hugAgain" type="button">Hug again 🧸</button>`;
+    state.hugs++; saveState(); burstHearts(6, ["♥", "☁️", "🩵"]);
+    body.innerHTML = `<h2>Cinnamoroll hug!</h2>
+      <p class="big-hand pop-in">${state.hugs === 1 ? "You hugged Cinnamoroll. That hug was from me." : `That’s ${state.hugs} Cinnamoroll hugs saved up. Every single one is from me.`}</p>
+      <button class="pill-btn" id="hugAgain" type="button">Hug Cinnamoroll again ☁️</button>`;
     document.getElementById("hugAgain").onclick = () => { play("chime"); PANELS.teddy(); };
   },
   bed() { body.innerHTML = `<h2>Sweet dreams</h2><p class="big-hand">${esc(pick(CONFIG.goodnights))}</p>`; },

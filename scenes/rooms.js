@@ -682,46 +682,140 @@ export function buildBedroom(CONFIG) {
   tagSpot(bedGroup, 'bed', 'Sweet dreams');
   hotspots.push({ id: 'bed', label: 'Cozy bed', worldPos: new THREE.Vector3(-1.35, 1.48, -0.4) });
 
-  // ---- Sculpted 3D Plush Teddy Bear (sitting on right pillow, separate clickable object!) ----
-  const teddy = new THREE.Group();
-  teddy.position.set(0.05, 1.24, -2.75);
-  teddy.rotation.y = 0.25;
-  const bearMat = new THREE.MeshStandardMaterial({ color: 0xB8845A, roughness: 0.92 });
-  const snoutMat = new THREE.MeshStandardMaterial({ color: 0xEED5BE, roughness: 0.9 });
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x35221E, roughness: 0.25 });
+  // ---- Sculpted 3D Plush Cinnamoroll (sitting on right pillow, separate clickable object!) ----
+  const cinna = new THREE.Group();
+  cinna.position.set(0.05, 1.24, -2.75);
+  cinna.rotation.y = 0.22;
 
-  const tTorso = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 14), bearMat);
-  tTorso.scale.set(0.95, 1.1, 0.85); tTorso.position.y = 0.26; tTorso.castShadow = true; teddy.add(tTorso);
-  const tHead = new THREE.Mesh(new THREE.SphereGeometry(0.23, 16, 14), bearMat);
-  tHead.position.y = 0.66; tHead.castShadow = true; teddy.add(tHead);
-  [-0.18, 0.18].forEach(ex => {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), bearMat);
-    ear.position.set(ex, 0.85, -0.02); teddy.add(ear);
-    const inE = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), snoutMat);
-    inE.position.set(ex, 0.85, 0.04); teddy.add(inE);
-  });
-  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), snoutMat);
-  muzzle.scale.set(1.15, 0.85, 0.85); muzzle.position.set(0, 0.61, 0.19); teddy.add(muzzle);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), eyeMat);
-  nose.position.set(0, 0.64, 0.26); teddy.add(nose);
-  [-0.08, 0.08].forEach(ex => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), eyeMat);
-    eye.position.set(ex, 0.71, 0.21); teddy.add(eye);
-  });
-  // Arms & legs
-  [-0.24, 0.24].forEach((ax, i) => {
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.18, 6, 10), bearMat);
-    arm.position.set(ax, 0.34, 0.14); arm.rotation.set(0.8, 0, i ? 0.45 : -0.45); teddy.add(arm);
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.18, 6, 10), bearMat);
-    leg.position.set(ax * 0.75, 0.1, 0.22); leg.rotation.x = Math.PI / 2; teddy.add(leg);
-  });
-  const bearHeart = new THREE.Mesh(createHeartGeometry(0.14), new THREE.MeshStandardMaterial({ color: 0xC85B6E, roughness: 0.45 }));
-  bearHeart.position.set(0, 0.3, 0.28); teddy.add(bearHeart);
-  animations.push((t) => { tTorso.scale.y = 1.1 + Math.sin(t * 2.1) * 0.03; });
+  const whiteFur = new THREE.MeshStandardMaterial({ color: 0xFFFDFB, roughness: 0.86 });
+  const blueEyeMat = new THREE.MeshStandardMaterial({ color: 0x459EE0, roughness: 0.18 });
+  const shineMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
+  const blushMat = new THREE.MeshStandardMaterial({ color: 0xF7A0B5, roughness: 0.8 });
+  const mouthMat = new THREE.MeshStandardMaterial({ color: 0x7A4B56, roughness: 0.6 });
+  const bowMat = new THREE.MeshStandardMaterial({ color: 0x8AC9F4, roughness: 0.5 });
 
-  root.add(teddy);
-  tagSpot(teddy, 'teddy', 'Hug the teddy bear');
-  hotspots.push({ id: 'teddy', label: 'Teddy bear', worldPos: new THREE.Vector3(0.05, 2.32, -2.75) });
+  // Chubby plush body
+  const cTorso = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), whiteFur);
+  cTorso.scale.set(1.0, 0.96, 0.88);
+  cTorso.position.y = 0.22;
+  cTorso.castShadow = true;
+  cinna.add(cTorso);
+
+  // Iconic wide, chubby oval Cinnamoroll head
+  const cHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 22, 18), whiteFur);
+  cHead.scale.set(1.26, 0.9, 0.95);
+  cHead.position.y = 0.61;
+  cHead.castShadow = true;
+  cinna.add(cHead);
+
+  // Signature LONG floppy drooping ears (gentle bobbing animation!)
+  const earPivots = [];
+  [-1, 1].forEach(side => {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.27, 0.66, -0.02);
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(side * 0.18, -0.06, 0.03),
+      new THREE.Vector3(side * 0.34, -0.22, 0.06),
+      new THREE.Vector3(side * 0.46, -0.18, 0.07)
+    ]);
+    const earTube = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.092, 10, false), whiteFur);
+    earTube.scale.set(1, 0.82, 0.56);
+    earTube.castShadow = true;
+    pivot.add(earTube);
+    // Soft rounded plush ear tip
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.098, 12, 10), whiteFur);
+    tip.scale.set(1.22, 0.82, 0.56);
+    tip.position.set(side * 0.47, -0.18 * 0.82, 0.07 * 0.56);
+    tip.castShadow = true;
+    pivot.add(tip);
+    cinna.add(pivot);
+    earPivots.push({ pivot, side });
+  });
+
+  // Cute baby-blue ribbon bow perched at the base of the left ear
+  const bow = new THREE.Group();
+  bow.position.set(-0.24, 0.78, 0.08);
+  bow.rotation.set(0.1, 0.25, 0.38);
+  [-1, 1].forEach(s => {
+    const loop = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 8), bowMat);
+    loop.scale.set(1.25, 0.8, 0.5);
+    loop.position.x = s * 0.065;
+    loop.rotation.z = s * 0.22;
+    bow.add(loop);
+  });
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), bowMat);
+  bow.add(knot);
+  cinna.add(bow);
+
+  // Signature sky-blue oval eyes with white sparkle catchlights & rosy blush cheeks
+  [-1, 1].forEach(side => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.044, 12, 10), blueEyeMat);
+    eye.scale.set(0.82, 1.15, 0.42);
+    eye.position.set(side * 0.12, 0.625, 0.25);
+    cinna.add(eye);
+
+    const shine = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), shineMat);
+    shine.position.set(side * 0.12 - 0.012, 0.646, 0.268);
+    cinna.add(shine);
+
+    const blush = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), blushMat);
+    blush.scale.set(1.35, 0.68, 0.3);
+    blush.position.set(side * 0.205, 0.565, 0.232);
+    cinna.add(blush);
+
+    // Cute smiling 'w' mouth halves
+    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.0085, 6, 12, Math.PI), mouthMat);
+    smile.rotation.z = Math.PI;
+    smile.position.set(side * 0.024, 0.578, 0.262);
+    cinna.add(smile);
+  });
+
+  // Stubby white arms & feet
+  [-0.21, 0.21].forEach((ax, i) => {
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.064, 0.13, 6, 10), whiteFur);
+    arm.position.set(ax, 0.3, 0.13);
+    arm.rotation.set(0.85, 0, i ? 0.5 : -0.5);
+    arm.castShadow = true;
+    cinna.add(arm);
+
+    const foot = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.12, 6, 10), whiteFur);
+    foot.position.set(ax * 0.68, 0.09, 0.18);
+    foot.rotation.x = Math.PI / 2;
+    foot.castShadow = true;
+    cinna.add(foot);
+  });
+
+  // Signature curled cinnamon-roll tail on his back (visible when rotating 360°!)
+  const tailPts = [];
+  for (let i = 0; i <= 18; i++) {
+    const a = (i / 18) * Math.PI * 2.6;
+    const r = 0.02 + (i / 18) * 0.095;
+    tailPts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, -0.015 * (i / 18)));
+  }
+  const cinnaTail = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tailPts), 24, 0.036, 8, false),
+    whiteFur
+  );
+  cinnaTail.position.set(0, 0.2, -0.23);
+  cinnaTail.castShadow = true;
+  cinna.add(cinnaTail);
+
+  // Hugging a rosy heart
+  const cinnaHeart = new THREE.Mesh(createHeartGeometry(0.13), new THREE.MeshStandardMaterial({ color: 0xE67E96, roughness: 0.42 }));
+  cinnaHeart.position.set(0, 0.27, 0.26);
+  cinna.add(cinnaHeart);
+
+  animations.push((t) => {
+    cTorso.scale.y = 0.96 + Math.sin(t * 2.1) * 0.03;
+    earPivots.forEach(({ pivot, side }) => {
+      pivot.rotation.z = Math.sin(t * 2.1) * 0.055 * side;
+    });
+  });
+
+  root.add(cinna);
+  tagSpot(cinna, 'teddy', 'Hug Cinnamoroll');
+  hotspots.push({ id: 'teddy', label: 'Cinnamoroll', worldPos: new THREE.Vector3(0.05, 2.25, -2.75) });
 
   // ---- Nightstand & Ceramic Bedside Lamp (Toggleable 3D light!) ----
   const nsGroup = new THREE.Group();
