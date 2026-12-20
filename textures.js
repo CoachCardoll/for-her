@@ -694,3 +694,82 @@ export function loadFramePhotoTexture(src, frameAspect, onReady) {
   };
   img.src = src;
 }
+
+// Soft warm radial contact shadow / AO disc to ground furniture & garden pieces
+let _contactShadowTex = null;
+const _contactShadowGeo = new THREE.PlaneGeometry(1, 1);
+export function createContactShadow(rx = 1, rz = 1, opacity = 0.34) {
+  if (!_contactShadowTex) {
+    const [c, ctx] = makeCanvas(128, 128);
+    const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+    g.addColorStop(0, 'rgba(42, 24, 18, 0.72)');
+    g.addColorStop(0.55, 'rgba(42, 24, 18, 0.34)');
+    g.addColorStop(1, 'rgba(42, 24, 18, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    _contactShadowTex = new THREE.CanvasTexture(c);
+    _contactShadowTex.colorSpace = THREE.SRGBColorSpace;
+  }
+  const mesh = new THREE.Mesh(
+    _contactShadowGeo,
+    new THREE.MeshBasicMaterial({ map: _contactShadowTex, transparent: true, opacity, depthWrite: false })
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.scale.set(rx * 2, rz * 2, 1);
+  mesh.position.y = 0.014;
+  return mesh;
+}
+
+// Cozy glowing monitor screen textures for the dual-person Gaming / Hobby room PCs!
+export function createMonitorScreenTexture(theme = 'pink') {
+  const [c, ctx] = makeCanvas(512, 288);
+  const isPink = theme === 'pink';
+
+  // Cozy twilight gradient sky backdrop inside the monitor
+  const sky = ctx.createLinearGradient(0, 0, 0, 288);
+  if (isPink) {
+    sky.addColorStop(0, '#3D2754');
+    sky.addColorStop(0.52, '#9A567C');
+    sky.addColorStop(1, '#F6B8A8');
+  } else {
+    sky.addColorStop(0, '#1F2F4C');
+    sky.addColorStop(0.55, '#4A7992');
+    sky.addColorStop(1, '#B9DFCA');
+  }
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 512, 288);
+
+  // Twinkling pixel stars
+  ctx.fillStyle = 'rgba(255, 250, 232, 0.85)';
+  [[52, 34, 4], [118, 52, 3], [198, 28, 5], [312, 46, 3], [408, 32, 4], [458, 66, 3], [260, 62, 3]].forEach(([x, y, s]) => {
+    ctx.fillRect(x, y, s, s);
+  });
+
+  // Glowing pixel moon/sun
+  ctx.fillStyle = isPink ? '#FFE6A8' : '#EBF9FF';
+  ctx.beginPath(); ctx.arc(isPink ? 380 : 128, 78, 28, 0, Math.PI * 2); ctx.fill();
+
+  // Rolling cozy pixel mountains & meadow
+  ctx.fillStyle = isPink ? '#5A3A68' : '#2E4C64';
+  ctx.beginPath(); ctx.moveTo(0, 210); ctx.lineTo(130, 138); ctx.lineTo(270, 195); ctx.lineTo(400, 132); ctx.lineTo(512, 185); ctx.lineTo(512, 288); ctx.lineTo(0, 288); ctx.fill();
+  ctx.fillStyle = isPink ? '#432C52' : '#26444B';
+  ctx.fillRect(0, 214, 512, 74);
+
+  // Floating cozy co-op UI HUD overlay inside game screen
+  ctx.fillStyle = 'rgba(24, 18, 34, 0.56)';
+  ctx.beginPath(); ctx.roundRect(18, 16, 178, 44, 12); ctx.fill();
+  ctx.fillStyle = isPink ? '#FF9EB5' : '#96E2C4';
+  ctx.font = '700 20px "Nunito", sans-serif';
+  ctx.fillText(isPink ? '♥ PLAYER 1' : '★ PLAYER 2', 32, 44);
+
+  // Cozy pixel chat / lobby card at bottom
+  ctx.fillStyle = 'rgba(255, 248, 242, 0.9)';
+  ctx.beginPath(); ctx.roundRect(110, 224, 292, 42, 14); ctx.fill();
+  ctx.fillStyle = '#4B2E36';
+  ctx.font = '700 20px "Nunito", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(isPink ? 'Co-op ready! Press ♥' : 'Joined party! Let’s play', 256, 252);
+
+  return toTexture(c, 1, 1, true);
+}
+

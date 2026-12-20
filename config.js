@@ -115,5 +115,19 @@ export const CONFIG = {
     "Take a photo booth strip together",
     "Stargaze somewhere quiet",
     "Visit a flower garden in bloom"
+  ],
+  coopGames: [
+    { emoji: "🌾", name: "Cozy farming co-op", note: "You decorate the house, I’ll water the crops." },
+    { emoji: "🧩", name: "Two-player puzzle adventure", note: "Zero blaming each other (mostly)." },
+    { emoji: "🏎️", name: "Friendly kart racing", note: "Loser buys snacks next time." },
+    { emoji: "🎧", name: "Lo-fi & chill side-by-side", note: "Our own games, same desk, holding hands between rounds." },
+    { emoji: "🍿", name: "Watch party on dual screens", note: "Blanket + snacks + cozy anime or movie." }
+  ],
+  hobbies: [
+    { emoji: "📚", name: "Swap favorite manga chapters", note: "Curl up on the bean bags and read side by side." },
+    { emoji: "🎨", name: "Doodle portraits of each other", note: "Bonus points for drawing Cinnamoroll & Mochi too." },
+    { emoji: "🎵", name: "Build a new shared playlist", note: "Take turns picking songs that match today’s vibe." },
+    { emoji: "🧶", name: "Cozy craft & tea afternoon", note: "Slow pace, warm drinks, zero rush." },
+    { emoji: "🎲", name: "Board game night on the rug", note: "Winner picks dessert." }
   ]
 };

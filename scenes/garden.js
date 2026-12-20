@@ -3,8 +3,8 @@ import { RoundedBoxGeometry } from '../lib/RoundedBoxGeometry.js';
 import {
   createGrass, createStucco, createShingles, createStone, createWoodPlanks,
   createNameplateTexture, createWaterBump, build3DRose, build3DDaisy, build3DLavender,
-  createHeartGeometry
-} from '../textures.js?v=3';
+  createHeartGeometry, createContactShadow
+} from '../textures.js?v=4';
 
 function tagInteractive(obj, spotId, label) {
   obj.traverse(child => {
@@ -1261,6 +1261,11 @@ export function buildGardenScene(CONFIG) {
       snowGeo.attributes.position.needsUpdate = true;
     }
   });
+
+  // Soft grounded ambient-occlusion contact shadows for cozy diorama depth!
+  const shCottage = createContactShadow(4.1, 3.15, 0.36); shCottage.position.set(0, 0.015, -2.35); root.add(shCottage);
+  const shGazebo = createContactShadow(2.4, 2.4, 0.34); shGazebo.position.set(-4.1, 0.015, 2.65); root.add(shGazebo);
+  const shMailbox = createContactShadow(0.55, 0.55, 0.28); shMailbox.position.set(1.25, 0.015, 5.15); root.add(shMailbox);
 
   // ---------------------------------------------------------
   // LIGHTING, WEATHER, MAILBOX & INTERACTION API

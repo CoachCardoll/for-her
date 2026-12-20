@@ -4,20 +4,25 @@ import {
   createWoodPlanks, createStucco, createFabric, createSubwayTiles,
   createBraidedRug, createQuiltTexture, createSignTexture, createStickyNoteTexture,
   createClockDialTexture, createChalkboardTexture, createPaintingTexture,
-  build3DRose, build3DDaisy, createHeartGeometry, loadFramePhotoTexture
-} from '../textures.js?v=3';
+  build3DRose, build3DDaisy, createHeartGeometry, loadFramePhotoTexture,
+  createContactShadow, createMonitorScreenTexture
+} from '../textures.js?v=4';
 
-function tagSpot(obj, spotId, label) {
-  obj.traverse(c => { c.userData.spotId = spotId; c.userData.label = label; c.userData.hoverRoot = obj; });
+function tagSpot(obj, spotId, label, allowHoverPop = true) {
+  obj.traverse(c => {
+    c.userData.spotId = spotId;
+    c.userData.label = label;
+    if (allowHoverPop) c.userData.hoverRoot = obj;
+  });
 }
 function tagNav(obj, goTo, label) {
   obj.traverse(c => { c.userData.goTo = goTo; c.userData.label = label; c.userData.hoverRoot = obj; });
 }
 
 /* ===========================================================
-   SHARED 3D CUTAWAY ROOM SHELL (Auto-hides walls when orbited behind!)
+   SHARED 3D CUTAWAY ROOM SHELL (Real window cutout + auto-hide!)
    =========================================================== */
-function createRoomShell(palette) {
+function createRoomShell(palette, opts = {}) {
   const root = new THREE.Group();
   const W = 8.4, H = 4.6, T = 0.28;
   const half = W / 2;
@@ -51,23 +56,41 @@ function createRoomShell(palette) {
   backWall.add(bwMesh);
   const bwBase = new THREE.Mesh(new THREE.BoxGeometry(W + 0.05, 0.34, 0.07), matTrim);
   bwBase.position.set(0, 0.17, -half + 0.03);
+  bwBase.receiveShadow = true;
   backWall.add(bwBase);
   const bwCrown = new THREE.Mesh(new THREE.BoxGeometry(W + 0.05, 0.14, 0.08), matTrim);
   bwCrown.position.set(0, H - 0.08, -half + 0.03);
   backWall.add(bwCrown);
   root.add(backWall);
 
-  // Left wall group (x = -half) — auto-hides cleanly when camera orbits behind x < -half
+  // Left wall group (x = -half) — supports a REAL architectural 3D window cutout!
   const leftWall = new THREE.Group();
-  const lwMesh = new THREE.Mesh(
-    new RoundedBoxGeometry(T, H, W + T * 2, 2, 0.03),
-    [matWall, matWallOut, matTrim, matWallOut, matWallOut, matWallOut]
-  );
-  lwMesh.position.set(-half - T / 2, H / 2, 0);
-  lwMesh.receiveShadow = true; lwMesh.castShadow = true;
-  leftWall.add(lwMesh);
+  const lwMats = [matWall, matWallOut, matTrim, matWallOut, matWallOut, matWallOut];
+  if (opts.leftWindow) {
+    const { z: wz, y: wy, w: ww, h: wh } = opts.leftWindow;
+    const zMin = -half - T, zMax = half + T;
+    const hz0 = wz - ww / 2, hz1 = wz + ww / 2;
+    const hy0 = wy - wh / 2, hy1 = wy + wh / 2;
+    const addSeg = (segH, segL, cy, cz) => {
+      if (segH <= 0.01 || segL <= 0.01) return;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(T, segH, segL), lwMats);
+      m.position.set(-half - T / 2, cy, cz);
+      m.receiveShadow = true; m.castShadow = true;
+      leftWall.add(m);
+    };
+    addSeg(H, hz0 - zMin, H / 2, (zMin + hz0) / 2);          // left of opening
+    addSeg(H, zMax - hz1, H / 2, (hz1 + zMax) / 2);          // right of opening
+    addSeg(hy0, ww, hy0 / 2, wz);                            // below window
+    addSeg(H - hy1, ww, (hy1 + H) / 2, wz);                  // above window
+  } else {
+    const lwMesh = new THREE.Mesh(new RoundedBoxGeometry(T, H, W + T * 2, 2, 0.03), lwMats);
+    lwMesh.position.set(-half - T / 2, H / 2, 0);
+    lwMesh.receiveShadow = true; lwMesh.castShadow = true;
+    leftWall.add(lwMesh);
+  }
   const lwBase = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, W + 0.05), matTrim);
   lwBase.position.set(-half + 0.03, 0.17, 0);
+  lwBase.receiveShadow = true;
   leftWall.add(lwBase);
   const lwCrown = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, W + 0.05), matTrim);
   lwCrown.position.set(-half + 0.03, H - 0.08, 0);
@@ -83,93 +106,311 @@ function createRoomShell(palette) {
   return { root, backWall, leftWall, half, H, updateWallCutaway };
 }
 
-function createInteriorWindow(w, h, curtainColor, animations) {
+/* ===========================================================
+   LIVING 3D PARALLAX WINDOW + INTERACTABLE CLOSABLE CURTAINS
+   =========================================================== */
+function createInteriorWindow(w, h, curtainColor, animations, opts = {}) {
   const g = new THREE.Group();
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xFFFBF4, roughness: 0.55 });
-  const rodMat = new THREE.MeshStandardMaterial({ color: 0x8F6044, roughness: 0.6 });
-  const curtMat = new THREE.MeshStandardMaterial({ color: curtainColor, roughness: 0.85, side: THREE.DoubleSide });
+  const rodMat = new THREE.MeshStandardMaterial({ color: 0x8F6044, roughness: 0.55 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xE5BC64, metalness: 0.78, roughness: 0.25 });
+  const curtMat = new THREE.MeshStandardMaterial({ color: curtainColor, roughness: 0.86, side: THREE.DoubleSide });
+  const wallOutMat = new THREE.MeshStandardMaterial({ color: opts.wallOutHex || 0xD8C9BC, roughness: 0.92 });
+  const wallDepth = 0.28;
+  const boxDepth = 1.05;
 
-  // Outer recessed frame
-  const fTop = new THREE.Mesh(new THREE.BoxGeometry(w + 0.22, 0.12, 0.14), trimMat);
-  fTop.position.set(0, h / 2 + 0.05, 0.04); g.add(fTop);
-  const fBot = new THREE.Mesh(new RoundedBoxGeometry(w + 0.4, 0.14, 0.24, 2, 0.03), trimMat);
-  fBot.position.set(0, -h / 2 - 0.05, 0.08); fBot.castShadow = true; g.add(fBot);
+  // ---- 1. Deep Architectural Window Reveal & Exterior 3D Shadow-Box ----
+  const glassGroup = new THREE.Group();
+  g.add(glassGroup);
+
+  // Interior trim molding + deep sill + inner jambs lining the real wall cutout
+  const fTop = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.12, 0.1), trimMat);
+  fTop.position.set(0, h / 2 + 0.05, 0.04); fTop.castShadow = true; glassGroup.add(fTop);
+  const fBot = new THREE.Mesh(new RoundedBoxGeometry(w + 0.42, 0.13, 0.44, 2, 0.03), trimMat);
+  fBot.position.set(0, -h / 2 - 0.05, -0.02); fBot.castShadow = true; fBot.receiveShadow = true; glassGroup.add(fBot);
   [-1, 1].forEach(s => {
-    const fSide = new THREE.Mesh(new THREE.BoxGeometry(0.12, h + 0.12, 0.14), trimMat);
-    fSide.position.set(s * (w / 2 + 0.05), 0, 0.04); g.add(fSide);
+    const fSide = new THREE.Mesh(new THREE.BoxGeometry(0.12, h + 0.12, 0.1), trimMat);
+    fSide.position.set(s * (w / 2 + 0.05), 0, 0.04); fSide.castShadow = true; glassGroup.add(fSide);
+    const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.06, h, wallDepth + 0.04), trimMat);
+    jamb.position.set(s * (w / 2 - 0.01), 0, -wallDepth / 2); glassGroup.add(jamb);
+  });
+  const topJamb = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, wallDepth + 0.04), trimMat);
+  topJamb.position.set(0, h / 2 - 0.01, -wallDepth / 2); glassGroup.add(topJamb);
+
+  // Exterior 3D Parallax Alcove Box (sits behind the real wall cutout: z = -0.28 to -1.33)
+  const skyMat = new THREE.MeshBasicMaterial({ color: 0xB8DFEE });
+  const skySideMat = new THREE.MeshBasicMaterial({ color: 0xCBE8F4 });
+  const meadowMat = new THREE.MeshStandardMaterial({ color: 0x89BC7C, roughness: 0.92 });
+
+  const boxBack = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.55, h + 0.55), skyMat);
+  boxBack.position.set(0, 0.06, -wallDepth - boxDepth);
+  glassGroup.add(boxBack);
+  const boxTop = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.55, boxDepth + 0.1), skySideMat);
+  boxTop.rotation.x = Math.PI / 2; boxTop.position.set(0, h / 2 + 0.28, -wallDepth - boxDepth / 2);
+  glassGroup.add(boxTop);
+  const boxBot = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.55, boxDepth + 0.1), meadowMat);
+  boxBot.rotation.x = -Math.PI / 2; boxBot.position.set(0, -h / 2 - 0.06, -wallDepth - boxDepth / 2);
+  glassGroup.add(boxBot);
+  [-1, 1].forEach(s => {
+    const sideP = new THREE.Mesh(new THREE.PlaneGeometry(boxDepth + 0.1, h + 0.55), skySideMat);
+    sideP.rotation.y = -s * Math.PI / 2;
+    sideP.position.set(s * (w / 2 + 0.24), 0.06, -wallDepth - boxDepth / 2);
+    glassGroup.add(sideP);
   });
 
-  // Dynamic sky canvas backing (updates for Day / Sunset / Night!)
-  const skyMat = new THREE.MeshBasicMaterial({ color: 0xB8DFEE });
-  const skyPane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), skyMat);
-  skyPane.position.z = 0.02; g.add(skyPane);
+  // Tidy exterior stucco housing behind the window box (clean back exterior look!)
+  const extBack = new THREE.Mesh(new THREE.BoxGeometry(w + 0.62, h + 0.64, 0.06), wallOutMat);
+  extBack.position.set(0, 0.06, -wallDepth - boxDepth - 0.04); glassGroup.add(extBack);
+  const extTop = new THREE.Mesh(new THREE.BoxGeometry(w + 0.64, 0.06, boxDepth + 0.14), wallOutMat);
+  extTop.position.set(0, h / 2 + 0.34, -wallDepth - boxDepth / 2 - 0.02); glassGroup.add(extTop);
+  const extBot = new THREE.Mesh(new THREE.BoxGeometry(w + 0.64, 0.06, boxDepth + 0.14), wallOutMat);
+  extBot.position.set(0, -h / 2 - 0.11, -wallDepth - boxDepth / 2 - 0.02); glassGroup.add(extBot);
+  [-1, 1].forEach(s => {
+    const extSide = new THREE.Mesh(new THREE.BoxGeometry(0.06, h + 0.64, boxDepth + 0.14), wallOutMat);
+    extSide.position.set(s * (w / 2 + 0.29), 0.06, -wallDepth - boxDepth / 2 - 0.02); glassGroup.add(extSide);
+  });
 
-  // Sun / Moon disc inside window
+  // ---- Real 3D Exterior Props Inside the Parallax Box ----
+  // Foreground outside windowsill flower box with 3D roses & daisies!
+  const planterMat = new THREE.MeshStandardMaterial({ color: 0xB87E56, roughness: 0.78 });
+  const planter = new THREE.Mesh(new RoundedBoxGeometry(w * 0.88, 0.22, 0.22, 2, 0.02), planterMat);
+  planter.position.set(0, -h / 2 + 0.02, -wallDepth - 0.16);
+  glassGroup.add(planter);
+  const bushMat = new THREE.MeshStandardMaterial({ color: 0x5D8E58, roughness: 0.85 });
+  for (let i = -2; i <= 2; i++) {
+    const bx = i * (w * 0.17);
+    const lf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11, 0), bushMat);
+    lf.scale.set(1.2, 0.8, 0.9);
+    lf.position.set(bx, -h / 2 + 0.16, -wallDepth - 0.16 + (i % 2) * 0.03);
+    glassGroup.add(lf);
+    const fl = i % 2 === 0 ? build3DRose(i === 0 ? 0xE88296 : 0xD2526B, 0.58) : build3DDaisy(0xFFFDF6, 0xF2C45A, 0.65);
+    fl.position.set(bx + (i % 2 ? 0.02 : -0.02), -h / 2 + 0.25, -wallDepth - 0.15);
+    glassGroup.add(fl);
+  }
+
+  // Mid-ground 3D rolling hill, garden fence & two swaying miniature trees!
+  const hillMat = new THREE.MeshStandardMaterial({ color: 0x7EB486, roughness: 0.92 });
+  const hill = new THREE.Mesh(new THREE.SphereGeometry(w * 0.62, 18, 12), hillMat);
+  hill.scale.set(1.15, 0.36, 0.45);
+  hill.position.set(0.12, -h / 2 - 0.12, -wallDepth - 0.72);
+  glassGroup.add(hill);
+
+  // Cute white picket fence posts in mid-ground
+  const picketMat = new THREE.MeshStandardMaterial({ color: 0xF7EFE6, roughness: 0.75 });
+  const fRail = new THREE.Mesh(new THREE.BoxGeometry(w * 1.05, 0.04, 0.02), picketMat);
+  fRail.position.set(0, -h / 2 + 0.26, -wallDepth - 0.56);
+  glassGroup.add(fRail);
+  for (let i = -4; i <= 4; i++) {
+    const pk = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.36, 0.025), picketMat);
+    pk.position.set(i * (w * 0.12), -h / 2 + 0.16, -wallDepth - 0.56);
+    glassGroup.add(pk);
+  }
+
+  // Swaying 3D miniature outdoor garden trees at different depths for strong parallax!
+  const swayingTrees = [];
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x7A543E, roughness: 0.88 });
+  const crownMatA = new THREE.MeshStandardMaterial({ color: 0x679A62, roughness: 0.85 });
+  const crownMatB = new THREE.MeshStandardMaterial({ color: 0x82B276, roughness: 0.84 });
+  [[-w * 0.34, -wallDepth - 0.62, 0.92], [w * 0.36, -wallDepth - 0.82, 1.08]].forEach(([tx, tz, sc], idx) => {
+    const tr = new THREE.Group();
+    tr.position.set(tx, -h / 2, tz);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * sc, 0.065 * sc, 0.62 * sc, 8), trunkMat);
+    trunk.position.y = 0.31 * sc; tr.add(trunk);
+    const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28 * sc, 1), idx ? crownMatB : crownMatA);
+    c1.position.set(0, 0.68 * sc, 0); tr.add(c1);
+    const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2 * sc, 1), idx ? crownMatA : crownMatB);
+    c2.position.set((idx ? -0.14 : 0.14) * sc, 0.84 * sc, 0.06); tr.add(c2);
+    glassGroup.add(tr);
+    swayingTrees.push({ group: tr, phase: idx * 2.1 });
+  });
+
+  // 3D Glowing Sun / Moon orb deep in the skybox
   const orbMat = new THREE.MeshBasicMaterial({ color: 0xFFE58A });
-  const orb = new THREE.Mesh(new THREE.CircleGeometry(Math.min(w, h) * 0.14, 18), orbMat);
-  orb.position.set(w * 0.22, h * 0.22, 0.03); g.add(orb);
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(Math.min(w, h) * 0.13, 16, 14), orbMat);
+  orb.position.set(w * 0.24, h * 0.24, -wallDepth - 0.94);
+  glassGroup.add(orb);
 
-  // Night stars group
+  // Drifting 3D fluffy cloud clusters!
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xFFFDF9, transparent: true, opacity: 0.92 });
+  const clouds = [];
+  [[-0.35, 0.26, -wallDepth - 0.72, 0.18], [0.22, 0.12, -wallDepth - 0.84, 0.22]].forEach(([cx, cy, cz, spd], idx) => {
+    const cl = new THREE.Group();
+    cl.position.set(cx * w, cy * h, cz);
+    [[-0.14, 0, 0, 0.11], [0, 0.04, 0.02, 0.14], [0.15, -0.01, -0.01, 0.1]].forEach(([px, py, pz, pr]) => {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(pr, 10, 8), cloudMat);
+      puff.scale.set(1.25, 0.78, 0.72); puff.position.set(px, py, pz); cl.add(puff);
+    });
+    glassGroup.add(cl);
+    clouds.push({ group: cl, spd, baseX: cx * w, idx });
+  });
+
+  // Twinkling 3D Night Stars + Glowing Night Fireflies outside the glass!
   const stars = new THREE.Group();
-  [[-0.3, 0.28], [0.05, 0.34], [-0.12, 0.1], [0.32, -0.02], [-0.28, -0.08]].forEach(([sx, sy]) => {
-    const st = new THREE.Mesh(new THREE.CircleGeometry(0.035, 8), new THREE.MeshBasicMaterial({ color: 0xFFF9E6 }));
-    st.position.set(sx * w, sy * h, 0.032);
+  [[-0.34, 0.3, -0.96], [0.06, 0.34, -0.98], [-0.12, 0.14, -0.94], [0.34, 0.04, -0.96], [-0.26, -0.02, -0.95], [0.18, 0.28, -0.97]].forEach(([sx, sy, sz]) => {
+    const st = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 6), new THREE.MeshBasicMaterial({ color: 0xFFF9E6 }));
+    st.position.set(sx * w, sy * h, -wallDepth + sz);
     stars.add(st);
   });
+  const fireflies = [];
+  const ffMat = new THREE.MeshBasicMaterial({ color: 0xFFE888 });
+  for (let i = 0; i < 5; i++) {
+    const ff = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), ffMat);
+    const ox = (i - 2) * (w * 0.18), oy = -h * 0.22 + (i % 2) * 0.2, oz = -wallDepth - 0.35 - (i % 3) * 0.16;
+    ff.position.set(ox, oy, oz);
+    stars.add(ff);
+    fireflies.push({ mesh: ff, ox, oy, oz, ph: i * 1.3 });
+  }
   stars.visible = false;
-  g.add(stars);
+  glassGroup.add(stars);
 
-  // Rolling distant hill silhouette
-  const hillMat = new THREE.MeshBasicMaterial({ color: 0x7EB486 });
-  const hill = new THREE.Mesh(new THREE.CircleGeometry(w * 0.55, 24, 0, Math.PI), hillMat);
-  hill.scale.set(1, 0.32, 1);
-  hill.position.set(0, -h / 2 + 0.02, 0.035);
-  g.add(hill);
-
-  // Window rain streaks & falling snow dots visible through the glass!
-  const wRainCount = 26;
+  // Multi-depth 3D rain streaks & falling snow dots inside the outdoor box!
+  const wRainCount = 36;
   const wRainPos = new Float32Array(wRainCount * 6);
   const wRainDat = [];
   for (let i = 0; i < wRainCount; i++) {
-    const rx = (Math.random() - 0.5) * (w - 0.15);
-    const ry = (Math.random() - 0.5) * (h - 0.2);
-    wRainDat.push({ x: rx, y: ry, spd: 2.2 + Math.random() * 1.4 });
+    const rx = (Math.random() - 0.5) * (w - 0.1);
+    const ry = (Math.random() - 0.5) * (h - 0.15);
+    const rz = -wallDepth - 0.08 - Math.random() * 0.72;
+    wRainDat.push({ x: rx, y: ry, z: rz, spd: 2.3 + Math.random() * 1.4 });
     const o = i * 6;
-    wRainPos[o] = rx; wRainPos[o + 1] = ry; wRainPos[o + 2] = 0.046;
-    wRainPos[o + 3] = rx - 0.04; wRainPos[o + 4] = ry - 0.18; wRainPos[o + 5] = 0.046;
+    wRainPos[o] = rx; wRainPos[o + 1] = ry; wRainPos[o + 2] = rz;
+    wRainPos[o + 3] = rx - 0.04; wRainPos[o + 4] = ry - 0.2; wRainPos[o + 5] = rz;
   }
   const wRainGeo = new THREE.BufferGeometry();
   wRainGeo.setAttribute('position', new THREE.BufferAttribute(wRainPos, 3));
-  const wRain = new THREE.LineSegments(wRainGeo, new THREE.LineBasicMaterial({ color: 0xD6ECFF, transparent: true, opacity: 0.72 }));
+  const wRain = new THREE.LineSegments(wRainGeo, new THREE.LineBasicMaterial({ color: 0xD6ECFF, transparent: true, opacity: 0.75 }));
   wRain.visible = false;
-  g.add(wRain);
+  glassGroup.add(wRain);
 
-  const wSnowCount = 28;
+  const wSnowCount = 38;
   const wSnowPos = new Float32Array(wSnowCount * 3);
   const wSnowDat = [];
   for (let i = 0; i < wSnowCount; i++) {
-    const sx = (Math.random() - 0.5) * (w - 0.14);
-    const sy = (Math.random() - 0.5) * (h - 0.14);
-    wSnowDat.push({ x: sx, y: sy, spd: 0.38 + Math.random() * 0.3, ph: Math.random() * 6 });
-    wSnowPos[i * 3] = sx; wSnowPos[i * 3 + 1] = sy; wSnowPos[i * 3 + 2] = 0.046;
+    const sx = (Math.random() - 0.5) * (w - 0.1);
+    const sy = (Math.random() - 0.5) * (h - 0.1);
+    const sz = -wallDepth - 0.08 - Math.random() * 0.72;
+    wSnowDat.push({ x: sx, y: sy, z: sz, spd: 0.36 + Math.random() * 0.28, ph: Math.random() * 6 });
+    wSnowPos[i * 3] = sx; wSnowPos[i * 3 + 1] = sy; wSnowPos[i * 3 + 2] = sz;
   }
   const wSnowGeo = new THREE.BufferGeometry();
   wSnowGeo.setAttribute('position', new THREE.BufferAttribute(wSnowPos, 3));
-  const wSnow = new THREE.Points(wSnowGeo, new THREE.PointsMaterial({ color: 0xFFFFFF, size: 0.065, transparent: true, opacity: 0.88 }));
+  const wSnow = new THREE.Points(wSnowGeo, new THREE.PointsMaterial({ color: 0xFFFFFF, size: 0.065, transparent: true, opacity: 0.9 }));
   wSnow.visible = false;
-  g.add(wSnow);
+  glassGroup.add(wSnow);
+
+  // Subtle glossy glass pane + 3D mullions at the front of the opening
+  const glassPane = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
+    new THREE.MeshPhysicalMaterial({ color: 0xEAF6FF, roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.14, depthWrite: false })
+  );
+  glassPane.position.z = -0.05;
+  glassGroup.add(glassPane);
+
+  const mV = new THREE.Mesh(new THREE.BoxGeometry(0.065, h, 0.06), trimMat);
+  mV.position.z = -0.02; mV.castShadow = true; glassGroup.add(mV);
+  const mH = new THREE.Mesh(new THREE.BoxGeometry(w, 0.065, 0.06), trimMat);
+  mH.position.z = -0.02; mH.castShadow = true; glassGroup.add(mH);
+
+  // ---- 2. Interactable Closable 3D Pleated Curtains ----
+  const curtainGroup = new THREE.Group();
+  g.add(curtainGroup);
+
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, w + 1.0, 10), rodMat);
+  rod.rotation.z = Math.PI / 2;
+  rod.position.set(0, h / 2 + 0.24, 0.2);
+  rod.castShadow = true;
+  curtainGroup.add(rod);
+  [-1, 1].forEach(s => {
+    const fin = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), brassMat);
+    fin.position.set(s * (w / 2 + 0.52), h / 2 + 0.24, 0.2);
+    curtainGroup.add(fin);
+  });
+
+  const baseCurtW = 0.44;
+  const openOffset = w / 2 + 0.14;
+  const closedScaleX = (w / 2 + 0.34) / baseCurtW;
+  const closedOffset = w / 4 + 0.13;
+  const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+
+  const panels = [-1, 1].map(side => {
+    const pGroup = new THREE.Group();
+    pGroup.position.set(side * openOffset, 0.06, 0.2);
+    // 3 sculpted vertical fabric pleats so curtains feel soft and tactile!
+    [-0.13, 0, 0.13].forEach((px, pIdx) => {
+      const pleat = new THREE.Mesh(new RoundedBoxGeometry(0.16, h + 0.32, 0.095, 2, 0.035), curtMat);
+      pleat.position.set(px, 0, pIdx === 1 ? 0.022 : -0.008);
+      pleat.castShadow = true;
+      pleat.receiveShadow = true;
+      pGroup.add(pleat);
+    });
+    // Tiny brass curtain rings at top edge
+    [-0.14, 0, 0.14].forEach(rx => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.01, 6, 12), brassMat);
+      ring.rotation.y = Math.PI / 2;
+      ring.position.set(rx, h / 2 + 0.18, 0);
+      pGroup.add(ring);
+    });
+    // Generous front hitbox so both left & right curtain panels click cleanly at any angle
+    const pHit = new THREE.Mesh(new THREE.BoxGeometry(0.52, h + 0.42, 0.18), hitMat);
+    pHit.position.z = 0.04;
+    pGroup.add(pHit);
+    curtainGroup.add(pGroup);
+    return { group: pGroup, side };
+  });
+
+  let curtainsClosed = false;
+  let closeAmount = 0; // 0 = open, 1 = closed
+  function setCurtainsClosed(closed, immediate = false) {
+    curtainsClosed = !!closed;
+    if (immediate) {
+      closeAmount = curtainsClosed ? 1 : 0;
+      panels.forEach(({ group, side }) => {
+        group.position.x = side * (openOffset + (closedOffset - openOffset) * closeAmount);
+        group.scale.x = 1 + (closedScaleX - 1) * closeAmount;
+      });
+    }
+  }
+
+  if (opts.windowSpotId) tagSpot(glassGroup, opts.windowSpotId, opts.windowLabel || 'Look outside', false);
+  if (opts.curtainSpotId) tagSpot(curtainGroup, opts.curtainSpotId, 'Pull curtains', false);
 
   if (animations) {
     animations.push((t, dt) => {
+      // Smooth curtain slide + gentle breeze sway when open
+      const targetClose = curtainsClosed ? 1 : 0;
+      if (Math.abs(closeAmount - targetClose) > 0.001) {
+        closeAmount += (targetClose - closeAmount) * Math.min(1, dt * 7.5);
+        if (Math.abs(closeAmount - targetClose) < 0.002) closeAmount = targetClose;
+      }
+      panels.forEach(({ group, side }) => {
+        group.position.x = side * (openOffset + (closedOffset - openOffset) * closeAmount);
+        group.scale.x = 1 + (closedScaleX - 1) * closeAmount;
+        group.rotation.z = (1 - closeAmount) * Math.sin(t * 1.45 + side) * 0.025;
+      });
+
+      // Gently sway outdoor trees & drift clouds for living 3D parallax!
+      swayingTrees.forEach(tr => { tr.group.rotation.z = Math.sin(t * 1.2 + tr.phase) * 0.05; });
+      if (clouds[0].group.visible) {
+        clouds.forEach(cl => {
+          cl.group.position.x += cl.spd * dt * 0.35;
+          if (cl.group.position.x > w * 0.65) cl.group.position.x = -w * 0.65;
+        });
+      }
+      if (stars.visible) {
+        fireflies.forEach(ff => {
+          ff.mesh.position.x = ff.ox + Math.sin(t * 1.1 + ff.ph) * 0.14;
+          ff.mesh.position.y = ff.oy + Math.cos(t * 1.5 + ff.ph) * 0.12;
+        });
+      }
       if (wRain.visible) {
         const arr = wRainGeo.attributes.position.array;
         for (let i = 0; i < wRainCount; i++) {
           const d = wRainDat[i];
           d.y -= d.spd * dt;
-          if (d.y < -h / 2 + 0.18) { d.y = h / 2 - 0.05; d.x = (Math.random() - 0.5) * (w - 0.15); }
+          if (d.y < -h / 2 + 0.1) { d.y = h / 2 + 0.1; d.x = (Math.random() - 0.5) * (w - 0.1); }
           const o = i * 6;
           arr[o] = d.x; arr[o + 1] = d.y;
-          arr[o + 3] = d.x - 0.04; arr[o + 4] = d.y - 0.18;
+          arr[o + 3] = d.x - 0.04; arr[o + 4] = d.y - 0.2;
         }
         wRainGeo.attributes.position.needsUpdate = true;
       }
@@ -178,8 +419,8 @@ function createInteriorWindow(w, h, curtainColor, animations) {
         for (let i = 0; i < wSnowCount; i++) {
           const d = wSnowDat[i];
           d.y -= d.spd * dt;
-          if (d.y < -h / 2 + 0.06) { d.y = h / 2 - 0.06; d.x = (Math.random() - 0.5) * (w - 0.14); }
-          arr[i * 3] = d.x + Math.sin(t * 1.4 + d.ph) * 0.05;
+          if (d.y < -h / 2 + 0.04) { d.y = h / 2 + 0.08; d.x = (Math.random() - 0.5) * (w - 0.1); }
+          arr[i * 3] = d.x + Math.sin(t * 1.4 + d.ph) * 0.055;
           arr[i * 3 + 1] = d.y;
         }
         wSnowGeo.attributes.position.needsUpdate = true;
@@ -187,36 +428,20 @@ function createInteriorWindow(w, h, curtainColor, animations) {
     });
   }
 
-  // Mullions
-  const mV = new THREE.Mesh(new THREE.BoxGeometry(0.065, h, 0.05), trimMat);
-  mV.position.z = 0.06; g.add(mV);
-  const mH = new THREE.Mesh(new THREE.BoxGeometry(w, 0.065, 0.05), trimMat);
-  mH.position.z = 0.06; g.add(mH);
-
-  // Curtain rod & pleated 3D curtains
-  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, w + 0.9, 10), rodMat);
-  rod.rotation.z = Math.PI / 2;
-  rod.position.set(0, h / 2 + 0.24, 0.14);
-  g.add(rod);
-  [-1, 1].forEach(s => {
-    const fin = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), rodMat);
-    fin.position.set(s * (w / 2 + 0.46), h / 2 + 0.24, 0.14); g.add(fin);
-
-    // Wavy pleated fabric curtain
-    const cPanel = new THREE.Mesh(new RoundedBoxGeometry(0.42, h + 0.28, 0.1, 3, 0.04), curtMat);
-    cPanel.position.set(s * (w / 2 + 0.12), 0.08, 0.14);
-    cPanel.castShadow = true;
-    g.add(cPanel);
-  });
-
   let curTod = 'day', curWeather = 'clear';
   function syncWindow() {
     const night = curTod === 'night', sunset = curTod === 'sunset';
     const rainy = curWeather === 'rain';
-    skyMat.color.setHex(night ? 0x24224A : rainy ? 0x8BA3B5 : sunset ? 0xF3AE86 : 0xB8DFEE);
+    const skyCol = night ? 0x1E1D42 : rainy ? 0x8BA3B5 : sunset ? 0xF3AE86 : 0xB8DFEE;
+    const sideCol = night ? 0x262552 : rainy ? 0x99B0C0 : sunset ? 0xF8BE98 : 0xCDEAF5;
+    skyMat.color.setHex(skyCol);
+    skySideMat.color.setHex(sideCol);
     orbMat.color.setHex(night ? 0xFFF7D6 : sunset ? 0xF07962 : 0xFFE58A);
     orb.visible = !rainy;
-    hillMat.color.setHex(night ? 0x324A47 : curWeather === 'snow' ? 0xDCE8EE : sunset ? 0x69886E : 0x7EB486);
+    clouds.forEach(cl => { cl.group.visible = !night; });
+    cloudMat.color.setHex(rainy ? 0xBAC8D4 : sunset ? 0xFFE0C8 : 0xFFFDF9);
+    hillMat.color.setHex(night ? 0x2E4745 : curWeather === 'snow' ? 0xDCE8EE : sunset ? 0x69886E : 0x7EB486);
+    meadowMat.color.setHex(night ? 0x273D3C : curWeather === 'snow' ? 0xE6F0F5 : 0x89BC7C);
     stars.visible = night && !rainy;
     wRain.visible = rainy;
     wSnow.visible = curWeather === 'snow';
@@ -224,7 +449,66 @@ function createInteriorWindow(w, h, curtainColor, animations) {
   function setTimeOfDay(tod) { curTod = tod; syncWindow(); }
   function setWeather(mode) { curWeather = mode; syncWindow(); }
 
-  return { group: g, setTimeOfDay, setWeather };
+  return { group: g, setTimeOfDay, setWeather, setCurtainsClosed, isClosed: () => curtainsClosed };
+}
+
+/* ===========================================================
+   REAL-LIFE 3D WALL LIGHT SWITCH (Physical flipping rocker!)
+   =========================================================== */
+function createWallLightSwitch(roomKey, label = 'Room light switch') {
+  const g = new THREE.Group();
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x8F6347, roughness: 0.55 });
+  const plateMat = new THREE.MeshStandardMaterial({ color: 0xFFF8EE, roughness: 0.42 });
+  const recessMat = new THREE.MeshStandardMaterial({ color: 0xD2C1B0, roughness: 0.65 });
+  const rockerMat = new THREE.MeshStandardMaterial({ color: 0xFFFDF8, roughness: 0.3 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xDFB75E, metalness: 0.8, roughness: 0.25 });
+
+  // Warm walnut outer trim so the switch stands out clearly on pastel walls
+  const trim = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.48, 0.036, 2, 0.015), frameMat);
+  trim.castShadow = true; g.add(trim);
+  // Porcelain inner plate
+  const plate = new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.4, 0.042, 2, 0.01), plateMat);
+  plate.position.z = 0.008; plate.castShadow = true; g.add(plate);
+  // Recessed center frame
+  const recess = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.19, 0.025), recessMat);
+  recess.position.z = 0.022; g.add(recess);
+  // Tiny brass screws
+  [-0.15, 0.15].forEach(sy => {
+    const scr = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.012, 8), brassMat);
+    scr.rotation.x = Math.PI / 2; scr.position.set(0, sy, 0.03); g.add(scr);
+  });
+  // Physical 3D rocker toggle that visibly tilts UP (ON) and DOWN (OFF)
+  const rockerPivot = new THREE.Group();
+  rockerPivot.position.set(0, 0, 0.036);
+  const rocker = new THREE.Mesh(new RoundedBoxGeometry(0.095, 0.16, 0.044, 2, 0.01), rockerMat);
+  rocker.castShadow = true;
+  rockerPivot.add(rocker);
+  g.add(rockerPivot);
+
+  // Subtle glowing indicator LED so she can always spot the switch even with lights OFF!
+  const ledMat = new THREE.MeshStandardMaterial({ color: 0x9BE0A2, emissive: 0x66C774, emissiveIntensity: 0.6, roughness: 0.25 });
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), ledMat);
+  led.position.set(0, 0.12, 0.034);
+  g.add(led);
+
+  // Generous invisible tap hitbox so clicking/tapping the wall switch is effortless on desktop & mobile!
+  const hitBox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.76, 0.88, 0.26),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+  );
+  hitBox.position.z = 0.08;
+  g.add(hitBox);
+
+  function setOn(isOn) {
+    rockerPivot.rotation.x = isOn ? -0.36 : 0.36;
+    ledMat.emissiveIntensity = isOn ? 0.5 : 1.75;
+    ledMat.color.setHex(isOn ? 0x9BE0A2 : 0xFFD98A);
+    ledMat.emissive.setHex(isOn ? 0x66C774 : 0xFFB84C);
+  }
+  setOn(true);
+
+  tagSpot(g, 'switch_' + roomKey, label, false);
+  return { group: g, setOn };
 }
 
 function createArchedDoorway(label, interiorHex = 0x8F6D7A) {
@@ -297,7 +581,7 @@ export function buildLivingRoom(CONFIG) {
   const shell = createRoomShell({
     floor: '#D4A57B', floorLine: '#B58258', slab: '#A37451',
     wall: '#F6E8DC', wallOut: '#DFCFC0'
-  });
+  }, { leftWindow: { z: -0.35, y: 2.75, w: 2.2, h: 1.85 } });
   const { root, backWall, leftWall, half } = shell;
   const animations = [];
   const hotspots = [];
@@ -310,7 +594,7 @@ export function buildLivingRoom(CONFIG) {
   const matSofa = new THREE.MeshStandardMaterial({ map: sofaTex.map, bumpMap: sofaTex.bumpMap, bumpScale: 0.04, roughness: 0.85 });
   const matBrass = new THREE.MeshStandardMaterial({ color: 0xE5BC64, metalness: 0.75, roughness: 0.25 });
 
-  // ---- Left Wall: Sticky Note, Window, Kitchen Doorway ----
+  // ---- Left Wall: Sticky Note, 3D Living Window + Curtains, Kitchen Doorway ----
   const noteGroup = new THREE.Group();
   noteGroup.position.set(-half + 0.04, 2.85, -2.55);
   noteGroup.rotation.y = Math.PI / 2;
@@ -328,11 +612,13 @@ export function buildLivingRoom(CONFIG) {
   tagSpot(noteGroup, 'note', 'Today’s sticky note');
   hotspots.push({ id: 'note', label: 'Today’s note', worldPos: new THREE.Vector3(-half + 0.3, 3.4, -2.55), anchor: leftWall });
 
-  const win = createInteriorWindow(2.2, 1.85, 0xC96A7C, animations);
-  win.group.position.set(-half + 0.02, 2.75, -0.35);
+  const win = createInteriorWindow(2.2, 1.85, 0xC96A7C, animations, {
+    windowSpotId: 'window', windowLabel: 'Living room window',
+    curtainSpotId: 'curtain_living', wallOutHex: 0xDFCFC0
+  });
+  win.group.position.set(-half, 2.75, -0.35);
   win.group.rotation.y = Math.PI / 2;
   leftWall.add(win.group);
-  tagSpot(win.group, 'window', 'Living room window');
   hotspots.push({ id: 'window', label: 'Look outside', worldPos: new THREE.Vector3(-half + 0.4, 3.65, -0.35), anchor: leftWall });
 
   const kitchenDoor = createArchedDoorway('kitchen', 0x7E987A);
@@ -340,6 +626,11 @@ export function buildLivingRoom(CONFIG) {
   kitchenDoor.rotation.y = Math.PI / 2;
   leftWall.add(kitchenDoor);
   tagNav(kitchenDoor, 'kitchen', 'Go to the kitchen');
+
+  // Real-life wall light switch next to the bedroom doorway on backWall
+  const wallSwitch = createWallLightSwitch('living', 'Living room light switch');
+  wallSwitch.group.position.set(0.32, 1.65, -half + 0.04);
+  backWall.add(wallSwitch.group);
 
   // ---- Back Wall: Working Analog Clock, Bedroom Doorway, Framed Photos ----
   const clockGroup = new THREE.Group();
@@ -689,39 +980,59 @@ export function buildLivingRoom(CONFIG) {
   });
   root.add(yarnBall);
 
-  // ---- Hanging Linen Pendant Lamp ----
+  // Soft warm contact shadows grounding Living Room furniture
+  const shSofa = createContactShadow(2.15, 0.95, 0.36); shSofa.position.set(1.65, 0.014, -2.55); root.add(shSofa);
+  const shTable = createContactShadow(1.3, 0.85, 0.32); shTable.position.set(0.75, 0.016, 0.35); root.add(shTable);
+  const shCat = createContactShadow(0.78, 0.72, 0.28); shCat.position.set(2.15, 0.016, 2.05); root.add(shCat);
+
+  // ---- Hanging Linen Pendant Lamp (Controlled by Living Room Light Switch!) ----
   const lampGroup = new THREE.Group();
   lampGroup.position.set(0.35, 3.85, 0.15);
   const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.9, 6), matDarkWood);
   cord.position.y = 0.45; lampGroup.add(cord);
-  const shade = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.22, 0.44, 0.34, 20, 1, true),
-    new THREE.MeshStandardMaterial({ color: 0xF4DFC6, roughness: 0.85, side: THREE.DoubleSide })
-  );
+  const shadeMat = new THREE.MeshStandardMaterial({ color: 0xF4DFC6, emissive: 0xFFC878, emissiveIntensity: 0.18, roughness: 0.85, side: THREE.DoubleSide });
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.44, 0.34, 20, 1, true), shadeMat);
   lampGroup.add(shade);
   const bulbMat = new THREE.MeshStandardMaterial({ color: 0xFFFDF4, emissive: 0xFFD480, emissiveIntensity: 0.25 });
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), bulbMat);
   bulb.position.y = -0.08; lampGroup.add(bulb);
-  const roomLight = new THREE.PointLight(0xFFC975, 0, 13, 1.5);
+  const roomLight = new THREE.PointLight(0xFFC975, 0, 15, 1.4);
   roomLight.position.y = -0.22;
   roomLight.castShadow = true;
+  roomLight.shadow.mapSize.set(512, 512);
+  roomLight.shadow.bias = -0.002;
+  roomLight.shadow.radius = 3;
   lampGroup.add(roomLight);
   root.add(lampGroup);
 
-  function setTimeOfDay(tod) {
-    win.setTimeOfDay(tod);
-    const night = tod === 'night', sunset = tod === 'sunset';
-    roomLight.intensity = night ? 4.2 : sunset ? 1.8 : 0.2;
-    bulbMat.emissiveIntensity = night ? 1.8 : sunset ? 0.9 : 0.2;
+  let lightOn = true, lastTod = 'day';
+  function syncRoomLight() {
+    const night = lastTod === 'night', sunset = lastTod === 'sunset';
+    wallSwitch.setOn(lightOn);
+    roomLight.intensity = lightOn ? (night ? 4.8 : sunset ? 2.5 : 1.15) : 0;
+    bulbMat.emissiveIntensity = lightOn ? (night ? 1.9 : sunset ? 1.2 : 0.7) : 0.02;
+    shadeMat.emissiveIntensity = lightOn ? (night ? 0.42 : sunset ? 0.25 : 0.12) : 0;
   }
+  function setTimeOfDay(tod) {
+    lastTod = tod;
+    win.setTimeOfDay(tod);
+    syncRoomLight();
+  }
+  function setRoomLight(on) { lightOn = !!on; syncRoomLight(); }
 
   return {
     root,
     hotspots,
+    fixtures: [
+      { id: 'switch_living', icon: '💡', label: 'Living room light switch', worldPos: new THREE.Vector3(0.32, 1.98, -half + 0.14), anchor: backWall },
+      { id: 'curtain_living', icon: '🪟', label: 'Pull curtains', worldPos: new THREE.Vector3(-half + 0.24, 3.92, 0.72), anchor: leftWall }
+    ],
     cameraPreset: { pos: new THREE.Vector3(8.6, 6.8, 8.8), target: new THREE.Vector3(0, 1.5, 0) },
     update(t, dt, cam) { shell.updateWallCutaway(cam); animations.forEach(fn => fn(t, dt)); },
     setTimeOfDay,
     setWeather(mode) { win.setWeather(mode); },
+    setCurtainsClosed(c, imm) { win.setCurtainsClosed(c, imm); },
+    setRoomLight,
     triggerMochiPet
   };
 }
@@ -733,7 +1044,7 @@ export function buildBedroom(CONFIG) {
   const shell = createRoomShell({
     floor: '#CBA080', floorLine: '#AA7D5E', slab: '#9B7054',
     wall: '#EDE0E8', wallOut: '#D5C6CF'
-  });
+  }, { leftWindow: { z: -1.75, y: 2.8, w: 2.05, h: 1.8 } });
   const { root, backWall, leftWall, half } = shell;
   const animations = [];
   const hotspots = [];
@@ -745,12 +1056,14 @@ export function buildBedroom(CONFIG) {
   const matDarkWood = new THREE.MeshStandardMaterial({ map: darkWoodTex.map, roughness: 0.72 });
   const matBrass = new THREE.MeshStandardMaterial({ color: 0xDFB75E, metalness: 0.78, roughness: 0.22 });
 
-  // ---- Left Wall: Interactive Window, Oval Brass Mirror, Doorway Back ----
-  const win = createInteriorWindow(2.05, 1.8, 0x9C7CB2, animations);
-  win.group.position.set(-half + 0.02, 2.8, -1.75);
+  // ---- Left Wall: 3D Living Window + Curtains, Oval Brass Mirror, Switch, Doorway ----
+  const win = createInteriorWindow(2.05, 1.8, 0x9C7CB2, animations, {
+    windowSpotId: 'bedwindow', windowLabel: 'Bedroom window',
+    curtainSpotId: 'curtain_bedroom', wallOutHex: 0xD5C6CF
+  });
+  win.group.position.set(-half, 2.8, -1.75);
   win.group.rotation.y = Math.PI / 2;
   leftWall.add(win.group);
-  tagSpot(win.group, 'bedwindow', 'Bedroom window');
   hotspots.push({ id: 'bedwindow', label: 'Bedroom window', worldPos: new THREE.Vector3(-half + 0.35, 3.65, -1.75), anchor: leftWall });
 
   const mirrorGroup = new THREE.Group();
@@ -766,6 +1079,12 @@ export function buildBedroom(CONFIG) {
   leftWall.add(mirrorGroup);
   tagSpot(mirrorGroup, 'mirror', 'Mirror, mirror');
   hotspots.push({ id: 'mirror', label: 'Mirror', worldPos: new THREE.Vector3(-half + 0.35, 3.3, 0.75), anchor: leftWall });
+
+  // Real-life Bedroom Wall Light Switch next to the doorway!
+  const wallSwitch = createWallLightSwitch('bedroom', 'Bedroom ceiling light switch');
+  wallSwitch.group.position.set(-half + 0.04, 1.65, 1.72);
+  wallSwitch.group.rotation.y = Math.PI / 2;
+  leftWall.add(wallSwitch.group);
 
   const livingDoor = createArchedDoorway('living room', 0xB4877B);
   livingDoor.position.set(-half + 0.02, 0, 2.85);
@@ -1047,13 +1366,42 @@ export function buildBedroom(CONFIG) {
   tagSpot(shelfGroup, 'diary', 'Our diary on the bookshelf');
   hotspots.push({ id: 'diary', label: 'Our diary', worldPos: new THREE.Vector3(3.18, 3.15, -3.25) });
 
+  // Soft warm contact shadows grounding Bedroom furniture
+  const shBed = createContactShadow(2.15, 2.55, 0.36); shBed.position.set(-0.65, 0.014, -1.75); root.add(shBed);
+  const shNs = createContactShadow(0.76, 0.72, 0.32); shNs.position.set(1.65, 0.014, -3.4); root.add(shNs);
+  const shShelf = createContactShadow(0.98, 0.65, 0.32); shShelf.position.set(3.25, 0.014, -3.55); root.add(shShelf);
+
+  // ---- Overhead Warm Frosted-Glass Bedroom Ceiling Globe (Controlled by Bedroom Wall Switch!) ----
+  const ceilGroup = new THREE.Group();
+  ceilGroup.position.set(0.15, 3.95, 0.25);
+  const cCord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.75, 6), matBrass);
+  cCord.position.y = 0.38; ceilGroup.add(cCord);
+  const cCap = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.08, 12), matBrass);
+  cCap.position.y = 0.06; ceilGroup.add(cCap);
+  const cGlobeMat = new THREE.MeshStandardMaterial({ color: 0xFFF8EE, emissive: 0xFFD995, emissiveIntensity: 0.55, roughness: 0.35 });
+  const cGlobe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), cGlobeMat);
+  cGlobe.position.y = -0.14; ceilGroup.add(cGlobe);
+  const ceilLight = new THREE.PointLight(0xFFD69A, 0, 15, 1.45);
+  ceilLight.position.y = -0.35; ceilLight.castShadow = true;
+  ceilLight.shadow.mapSize.set(512, 512); ceilLight.shadow.bias = -0.002; ceilLight.shadow.radius = 3;
+  ceilGroup.add(ceilLight);
+  root.add(ceilGroup);
+
+  bedLampLight.shadow.mapSize.set(512, 512);
+  bedLampLight.shadow.bias = -0.002;
+  bedLampLight.shadow.radius = 3;
+
   let lampOn = true;
+  let roomLightOn = true;
   let lastTod = 'day';
   function syncLamp() {
     const night = lastTod === 'night', sunset = lastTod === 'sunset';
-    bedLampLight.intensity = lampOn ? (night ? 4.4 : sunset ? 2.6 : 1.0) : 0;
+    wallSwitch.setOn(roomLightOn);
+    bedLampLight.intensity = lampOn ? (night ? 3.8 : sunset ? 2.4 : 0.9) : 0;
     lShadeMat.emissiveIntensity = lampOn ? (night ? 1.5 : 0.75) : 0.05;
     lShadeMat.color.setHex(lampOn ? 0xFFE6A8 : 0xC9B9C4);
+    ceilLight.intensity = roomLightOn ? (night ? 3.4 : sunset ? 1.85 : 0.9) : 0;
+    cGlobeMat.emissiveIntensity = roomLightOn ? (night ? 1.65 : sunset ? 1.1 : 0.65) : 0.03;
   }
   function setTimeOfDay(tod) {
     lastTod = tod;
@@ -1061,14 +1409,21 @@ export function buildBedroom(CONFIG) {
     syncLamp();
   }
   function setLampOn(on) { lampOn = on; syncLamp(); }
+  function setRoomLight(on) { roomLightOn = !!on; syncLamp(); }
 
   return {
     root,
     hotspots,
+    fixtures: [
+      { id: 'switch_bedroom', icon: '💡', label: 'Bedroom ceiling light switch', worldPos: new THREE.Vector3(-half + 0.16, 1.98, 1.72), anchor: leftWall },
+      { id: 'curtain_bedroom', icon: '🪟', label: 'Pull curtains', worldPos: new THREE.Vector3(-half + 0.24, 3.92, -0.72), anchor: leftWall }
+    ],
     cameraPreset: { pos: new THREE.Vector3(8.6, 6.8, 8.8), target: new THREE.Vector3(0, 1.5, 0) },
     update(t, dt, cam) { shell.updateWallCutaway(cam); animations.forEach(fn => fn(t, dt)); },
     setTimeOfDay,
     setWeather(mode) { win.setWeather(mode); },
+    setCurtainsClosed(c, imm) { win.setCurtainsClosed(c, imm); },
+    setRoomLight,
     setLampOn,
     triggerCinnaHug
   };
@@ -1081,7 +1436,7 @@ export function buildKitchen(CONFIG) {
   const shell = createRoomShell({
     floor: '#D5B28C', floorLine: '#B6906A', slab: '#A27F5E',
     wall: '#E2E9DC', wallOut: '#CBD4C4'
-  });
+  }, { leftWindow: { z: -1.25, y: 2.85, w: 2.3, h: 1.8 } });
   const { root, backWall, leftWall, half } = shell;
   const animations = [];
   const hotspots = [];
@@ -1095,11 +1450,20 @@ export function buildKitchen(CONFIG) {
   const matMarble = new THREE.MeshStandardMaterial({ color: 0xFAF4EC, roughness: 0.28, metalness: 0.05 });
   const matBrass = new THREE.MeshStandardMaterial({ color: 0xE5BC64, metalness: 0.75, roughness: 0.25 });
 
-  // ---- Left Wall: Sunny Window + Growing 3D Rose Plant + Doorway Back ----
-  const win = createInteriorWindow(2.3, 1.8, 0xD48768, animations);
-  win.group.position.set(-half + 0.02, 2.85, -1.25);
+  // ---- Left Wall: 3D Living Window + Curtains, Growing 3D Rose Plant, Light Switch & Doorway ----
+  const win = createInteriorWindow(2.3, 1.8, 0xD48768, animations, {
+    windowSpotId: 'kitchenwindow', windowLabel: 'Kitchen window',
+    curtainSpotId: 'curtain_kitchen', wallOutHex: 0xCBD4C4
+  });
+  win.group.position.set(-half, 2.85, -1.25);
   win.group.rotation.y = Math.PI / 2;
   leftWall.add(win.group);
+
+  // Real-life Kitchen Wall Light Switch next to the doorway!
+  const wallSwitch = createWallLightSwitch('kitchen', 'Kitchen light switch');
+  wallSwitch.group.position.set(-half + 0.04, 1.65, 1.72);
+  wallSwitch.group.rotation.y = Math.PI / 2;
+  leftWall.add(wallSwitch.group);
 
   // Oak windowsill shelf holding our Growing 3D Rose Plant (grows with days together!)
   const plantShelf = new THREE.Mesh(new RoundedBoxGeometry(0.65, 0.12, 1.35, 2, 0.03), matWood);
@@ -1403,38 +1767,468 @@ export function buildKitchen(CONFIG) {
   bistro.add(cMug);
   root.add(bistro);
 
-  // ---- Terracotta Kitchen Pendant Lamp ----
+  // Soft warm contact shadows grounding Kitchen furniture
+  const shCounter = createContactShadow(2.5, 0.92, 0.34); shCounter.position.set(-1.05, 0.014, -3.45); root.add(shCounter);
+  const shFridge = createContactShadow(1.12, 0.92, 0.34); shFridge.position.set(2.55, 0.014, -3.35); root.add(shFridge);
+  const shBistro = createContactShadow(1.05, 1.05, 0.32); shBistro.position.set(0.45, 0.016, 1.1); root.add(shBistro);
+
+  // ---- Terracotta Kitchen Pendant Lamp (Controlled by Kitchen Wall Switch!) ----
   const kLamp = new THREE.Group();
   kLamp.position.set(0.45, 3.85, 0.55);
   const kCord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.9, 6), matDarkWood);
   kCord.position.y = 0.45; kLamp.add(kCord);
-  const kShade = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.2, 0.45, 0.34, 20, 1, true),
-    new THREE.MeshStandardMaterial({ color: 0xD48768, roughness: 0.72, side: THREE.DoubleSide })
-  );
+  const kShadeMat = new THREE.MeshStandardMaterial({ color: 0xD48768, emissive: 0xFFAE68, emissiveIntensity: 0.12, roughness: 0.72, side: THREE.DoubleSide });
+  const kShade = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.45, 0.34, 20, 1, true), kShadeMat);
   kLamp.add(kShade);
   const kBulbMat = new THREE.MeshStandardMaterial({ color: 0xFFFDF4, emissive: 0xFFD480, emissiveIntensity: 0.25 });
   const kBulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), kBulbMat);
   kBulb.position.y = -0.08; kLamp.add(kBulb);
-  const kLight = new THREE.PointLight(0xFFCA75, 0, 13, 1.5);
+  const kLight = new THREE.PointLight(0xFFCA75, 0, 15, 1.4);
   kLight.position.y = -0.22; kLight.castShadow = true;
+  kLight.shadow.mapSize.set(512, 512); kLight.shadow.bias = -0.002; kLight.shadow.radius = 3;
   kLamp.add(kLight);
   root.add(kLamp);
 
-  function setTimeOfDay(tod) {
-    win.setTimeOfDay(tod);
-    const night = tod === 'night', sunset = tod === 'sunset';
-    kLight.intensity = night ? 4.2 : sunset ? 1.8 : 0.2;
-    kBulbMat.emissiveIntensity = night ? 1.8 : sunset ? 0.9 : 0.2;
+  let lightOn = true, lastTod = 'day';
+  function syncRoomLight() {
+    const night = lastTod === 'night', sunset = lastTod === 'sunset';
+    wallSwitch.setOn(lightOn);
+    kLight.intensity = lightOn ? (night ? 4.8 : sunset ? 2.5 : 1.1) : 0;
+    kBulbMat.emissiveIntensity = lightOn ? (night ? 1.9 : sunset ? 1.2 : 0.7) : 0.02;
+    kShadeMat.emissiveIntensity = lightOn ? (night ? 0.35 : sunset ? 0.2 : 0.08) : 0;
   }
+  function setTimeOfDay(tod) {
+    lastTod = tod;
+    win.setTimeOfDay(tod);
+    syncRoomLight();
+  }
+  function setRoomLight(on) { lightOn = !!on; syncRoomLight(); }
 
   return {
     root,
     hotspots,
+    fixtures: [
+      { id: 'switch_kitchen', icon: '💡', label: 'Kitchen light switch', worldPos: new THREE.Vector3(-half + 0.16, 1.98, 1.72), anchor: leftWall },
+      { id: 'curtain_kitchen', icon: '🪟', label: 'Pull curtains', worldPos: new THREE.Vector3(-half + 0.24, 3.95, -0.1), anchor: leftWall }
+    ],
     cameraPreset: { pos: new THREE.Vector3(8.6, 6.8, 8.8), target: new THREE.Vector3(0, 1.5, 0) },
     update(t, dt, cam) { shell.updateWallCutaway(cam); animations.forEach(fn => fn(t, dt)); },
     setTimeOfDay,
     setWeather(mode) { win.setWeather(mode); },
+    setCurtainsClosed(c, imm) { win.setCurtainsClosed(c, imm); },
+    setRoomLight,
     triggerWaterPlant
+  };
+}
+
+/* ===========================================================
+   ROOM 4: COZY GAMING & HOBBY ROOM (Dual PC + Book Rack + Bean Bags!)
+   =========================================================== */
+export function buildGamingRoom(CONFIG) {
+  const shell = createRoomShell({
+    floor: '#C99D74', floorLine: '#A87D56', slab: '#8F6A49',
+    wall: '#EAE3D8', wallOut: '#D2C9BC'
+  }, { leftWindow: { z: -1.35, y: 2.85, w: 2.2, h: 1.8 } });
+  const { root, backWall, leftWall, half } = shell;
+  const animations = [];
+  const hotspots = [];
+
+  const oakTex = createWoodPlanks('#CFA075', '#966844', [1.4, 1]);
+  const walnutTex = createWoodPlanks('#7A523B', '#4F3424', [1, 1]);
+  const matOak = new THREE.MeshStandardMaterial({ map: oakTex.map, bumpMap: oakTex.bumpMap, bumpScale: 0.03, roughness: 0.6 });
+  const matWalnut = new THREE.MeshStandardMaterial({ map: walnutTex.map, roughness: 0.68 });
+  const matCream = new THREE.MeshStandardMaterial({ color: 0xFFF9F1, roughness: 0.65 });
+  const matDark = new THREE.MeshStandardMaterial({ color: 0x35323A, roughness: 0.45, metalness: 0.2 });
+  const matBrass = new THREE.MeshStandardMaterial({ color: 0xE5BC64, metalness: 0.78, roughness: 0.24 });
+
+  // ---- Left Wall: 3D Living Window + Dusty-Sage Curtains, Light Switch & Doorway ----
+  const win = createInteriorWindow(2.2, 1.8, 0x7FA08A, animations, {
+    windowSpotId: 'gamingwindow', windowLabel: 'Hobby room window',
+    curtainSpotId: 'curtain_gaming', wallOutHex: 0xD2C9BC
+  });
+  win.group.position.set(-half, 2.85, -1.35);
+  win.group.rotation.y = Math.PI / 2;
+  leftWall.add(win.group);
+
+  const wallSwitch = createWallLightSwitch('gaming', 'Hobby room light switch');
+  wallSwitch.group.position.set(-half + 0.04, 1.65, 1.72);
+  wallSwitch.group.rotation.y = Math.PI / 2;
+  leftWall.add(wallSwitch.group);
+
+  const livingDoor = createArchedDoorway('living room', 0xB4877B);
+  livingDoor.position.set(-half + 0.02, 0, 2.85);
+  livingDoor.rotation.y = Math.PI / 2;
+  leftWall.add(livingDoor);
+  tagNav(livingDoor, 'living', 'Back to living room');
+
+  // ---- Back Wall: Dual-Person Co-op Gaming PC Setup ("Player 1 & Player 2") ----
+  const deskGroup = new THREE.Group();
+  deskGroup.position.set(-0.65, 0, -3.35);
+
+  // Extra-wide solid oak butcher-block desk + walnut Alex-style side drawer cabinets
+  const deskTop = new THREE.Mesh(new RoundedBoxGeometry(4.85, 0.12, 1.32, 3, 0.03), matOak);
+  deskTop.position.set(0, 1.24, 0); deskTop.castShadow = true; deskTop.receiveShadow = true; deskGroup.add(deskTop);
+  [-2.02, 2.02].forEach(dx => {
+    const cab = new THREE.Mesh(new RoundedBoxGeometry(0.66, 1.18, 1.18, 2, 0.03), matWalnut);
+    cab.position.set(dx, 0.59, 0); cab.castShadow = true; cab.receiveShadow = true; deskGroup.add(cab);
+    [0.28, 0.62, 0.94].forEach(dy => {
+      const pull = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.035, 0.04, 1, 0.01), matBrass);
+      pull.position.set(dx, dy, 0.6); deskGroup.add(pull);
+    });
+  });
+  // Center support leg so the wide 2-person desk feels grounded
+  const midLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.18, 10), matDark);
+  midLeg.position.set(0, 0.59, -0.42); midLeg.castShadow = true; deskGroup.add(midLeg);
+
+  // Live RGB LED Strip running along the back edge of the desk + real RGB wall glow!
+  const rgbMat = new THREE.MeshStandardMaterial({ color: 0xFFB89E, emissive: 0xFF9E80, emissiveIntensity: 2.2, roughness: 0.2 });
+  const rgbStrip = new THREE.Mesh(new THREE.BoxGeometry(4.65, 0.045, 0.04), rgbMat);
+  rgbStrip.position.set(0, 1.28, -0.64); deskGroup.add(rgbStrip);
+  const rgbLight = new THREE.PointLight(0xFF9E80, 1.4, 7.5, 1.6);
+  rgbLight.position.set(0, 1.85, -0.35);
+  deskGroup.add(rgbLight);
+
+  // Helper to build each matching PC station (left = Her Pink/Cream, right = His Sage/Sky)
+  const fanMats = [];
+  function addPCStation(sx, theme) {
+    const isPink = theme === 'pink';
+    const accentHex = isPink ? 0xF29BB0 : 0x89C4B4;
+    const matHex = isPink ? 0xF7D7DF : 0xD3E6DD;
+    const accentMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.45 });
+    const matPad = new THREE.MeshStandardMaterial({ color: matHex, roughness: 0.9 });
+
+    // Oversized desk mat
+    const pad = new THREE.Mesh(new RoundedBoxGeometry(1.52, 0.018, 0.64, 1, 0.006), matPad);
+    pad.position.set(sx, 1.31, 0.16); pad.receiveShadow = true; deskGroup.add(pad);
+
+    // Monitor stand + slim bezel + glowing custom game screen!
+    const mStandBase = new THREE.Mesh(new RoundedBoxGeometry(0.38, 0.03, 0.26, 2, 0.01), matCream);
+    mStandBase.position.set(sx, 1.315, -0.32); deskGroup.add(mStandBase);
+    const mNeck = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.06), matCream);
+    mNeck.position.set(sx, 1.48, -0.36); deskGroup.add(mNeck);
+    const mFrame = new THREE.Mesh(new RoundedBoxGeometry(1.36, 0.78, 0.065, 2, 0.02), matCream);
+    mFrame.position.set(sx, 1.84, -0.32); mFrame.castShadow = true; deskGroup.add(mFrame);
+
+    const scrTex = createMonitorScreenTexture(theme);
+    const scrMat = new THREE.MeshStandardMaterial({
+      map: scrTex, emissiveMap: scrTex, emissive: 0xFFFFFF, emissiveIntensity: 0.85, roughness: 0.2
+    });
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.26, 0.69), scrMat);
+    screen.position.set(sx, 1.84, -0.285); deskGroup.add(screen);
+
+    // Mechanical RGB keyboard + wireless mouse
+    const kb = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.045, 0.24, 2, 0.012), matCream);
+    kb.position.set(sx - 0.14, 1.34, 0.2); kb.castShadow = true; deskGroup.add(kb);
+    const kbGlow = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.018, 0.18), new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 0.9 }));
+    kbGlow.position.set(sx - 0.14, 1.365, 0.2); deskGroup.add(kbGlow);
+    fanMats.push(kbGlow.material);
+
+    const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), accentMat);
+    mouse.scale.set(0.75, 0.55, 1.15); mouse.position.set(sx + 0.34, 1.34, 0.22); mouse.castShadow = true; deskGroup.add(mouse);
+
+    // Cute headset stand + pastel headphones
+    const hsX = sx + (isPink ? -0.68 : 0.68);
+    const hsStand = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.34, 8), matOak);
+    hsStand.position.set(hsX, 1.47, -0.05); deskGroup.add(hsStand);
+    const hsBand = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.022, 8, 16, Math.PI), accentMat);
+    hsBand.position.set(hsX, 1.54, -0.05); deskGroup.add(hsBand);
+    [-0.1, 0.1].forEach(ex => {
+      const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.045, 12), matCream);
+      ear.rotation.z = Math.PI / 2; ear.position.set(hsX + ex, 1.49, -0.05); deskGroup.add(ear);
+    });
+    if (isPink) {
+      // Cute cat ears on Player 1's headphones!
+      [-0.065, 0.065].forEach(cx => {
+        const ce = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.055, 4), accentMat);
+        ce.position.set(hsX + cx, 1.66, -0.05); deskGroup.add(ce);
+      });
+    }
+
+    // Glass-panel RGB PC Tower on outer side of desk!
+    const pcX = isPink ? -2.06 : 2.06;
+    const pcBody = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.72, 0.72, 2, 0.03), matCream);
+    pcBody.position.set(pcX, 1.66, -0.14); pcBody.castShadow = true; deskGroup.add(pcBody);
+    const pcGlass = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.58, 0.56),
+      new THREE.MeshStandardMaterial({ color: 0x262432, roughness: 0.15, metalness: 0.45 })
+    );
+    pcGlass.rotation.y = isPink ? Math.PI / 2 : -Math.PI / 2;
+    pcGlass.position.set(pcX + (isPink ? 0.214 : -0.214), 1.66, -0.14);
+    deskGroup.add(pcGlass);
+    const fanMat = new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 1.8 });
+    fanMats.push(fanMat);
+    [1.48, 1.72].forEach(fy => {
+      const fanRing = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.018, 8, 16), fanMat);
+      fanRing.rotation.y = Math.PI / 2;
+      fanRing.position.set(pcX + (isPink ? 0.22 : -0.22), fy, -0.14);
+      deskGroup.add(fanRing);
+    });
+  }
+  addPCStation(-0.92, 'pink');
+  addPCStation(0.92, 'blue');
+
+  // Tiny glowing desk figurine & succulent between the two monitors!
+  const midPot = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.14, 12), new THREE.MeshStandardMaterial({ color: 0xD68A6E, roughness: 0.75 }));
+  midPot.position.set(0, 1.37, -0.18); deskGroup.add(midPot);
+  const midSucc = new THREE.Mesh(new THREE.DodecahedronGeometry(0.095, 0), new THREE.MeshStandardMaterial({ color: 0x74A876, roughness: 0.8 }));
+  midSucc.scale.set(1, 0.75, 1); midSucc.position.set(0, 1.48, -0.18); deskGroup.add(midSucc);
+
+  // Two Plush Cozy Gaming Chairs tucked neatly at the dual desk!
+  function addGamingChair(cx, rotY, seatCol) {
+    const ch = new THREE.Group();
+    ch.position.set(cx, 0, 1.02);
+    ch.rotation.y = rotY;
+    const cFabric = new THREE.MeshStandardMaterial({ color: seatCol, roughness: 0.84 });
+    // Star base + caster wheels + stem
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.56, 10), matDark);
+    stem.position.y = 0.34; stem.castShadow = true; ch.add(stem);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.42), matDark);
+      leg.position.set(Math.sin(a) * 0.2, 0.08, Math.cos(a) * 0.2);
+      leg.rotation.y = a; ch.add(leg);
+    }
+    // Plush seat cushion + tall contoured cozy backrest + neck pillow
+    const seat = new THREE.Mesh(new RoundedBoxGeometry(0.84, 0.16, 0.78, 3, 0.06), cFabric);
+    seat.position.set(0, 0.66, 0); seat.castShadow = true; seat.receiveShadow = true; ch.add(seat);
+    const back = new THREE.Mesh(new RoundedBoxGeometry(0.76, 1.08, 0.16, 3, 0.06), cFabric);
+    back.position.set(0, 1.24, 0.34); back.rotation.x = 0.12; back.castShadow = true; ch.add(back);
+    const neckP = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.2, 0.12, 3, 0.05), matCream);
+    neckP.position.set(0, 1.56, 0.24); ch.add(neckP);
+    [-0.44, 0.44].forEach(ax => {
+      const arm = new THREE.Mesh(new RoundedBoxGeometry(0.08, 0.06, 0.44, 2, 0.02), matCream);
+      arm.position.set(ax, 0.92, 0.04); arm.castShadow = true; ch.add(arm);
+    });
+    deskGroup.add(ch);
+  }
+  addGamingChair(-0.92, 0.22, 0xE79EB0);
+  addGamingChair(0.92, -0.26, 0xA8BEAF);
+
+  root.add(deskGroup);
+  tagSpot(deskGroup, 'pcsetup', 'Dual co-op PC setup');
+  hotspots.push({ id: 'pcsetup', label: 'Co-op PC setup', worldPos: new THREE.Vector3(-0.65, 2.55, -3.35) });
+
+  // Floating Display Shelf & Glowing 3D Neon Heart Sign on Back Wall above Desk!
+  const wallShelf = new THREE.Mesh(new RoundedBoxGeometry(3.4, 0.1, 0.36, 2, 0.02), matOak);
+  wallShelf.position.set(-0.65, 3.05, -half + 0.2); wallShelf.castShadow = true; backWall.add(wallShelf);
+  // Shelf decor: mini retro console, figurines, books & trailing plant
+  const miniCons = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.18, 0.16, 2, 0.03), new THREE.MeshStandardMaterial({ color: 0x8FC7EA, roughness: 0.4 }));
+  miniCons.position.set(-1.65, 3.19, -half + 0.22); backWall.add(miniCons);
+  const sPlantPot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.18, 10), new THREE.MeshStandardMaterial({ color: 0xF2DFCA, roughness: 0.6 }));
+  sPlantPot.position.set(0.45, 3.19, -half + 0.22); backWall.add(sPlantPot);
+  const sLeaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14, 0), new THREE.MeshStandardMaterial({ color: 0x6DA06B, roughness: 0.85 }));
+  sLeaf.position.set(0.45, 3.34, -half + 0.22); backWall.add(sLeaf);
+
+  const neonMat = new THREE.MeshStandardMaterial({ color: 0xFF9EB5, emissive: 0xFF7B9E, emissiveIntensity: 2.0, roughness: 0.2 });
+  const neonHeart = new THREE.Mesh(createHeartGeometry(0.24), neonMat);
+  neonHeart.position.set(-0.65, 3.68, -half + 0.09);
+  backWall.add(neonHeart);
+  fanMats.push(neonMat);
+
+  // ---- Back-Right Corner: Tall Wooden Book & Hobby Rack ----
+  const rackGroup = new THREE.Group();
+  rackGroup.position.set(3.15, 0, -3.55);
+  const rBack = new THREE.Mesh(new RoundedBoxGeometry(1.52, 3.65, 0.09, 2, 0.02), matWalnut);
+  rBack.position.set(0, 1.825, -0.38); rBack.castShadow = true; rackGroup.add(rBack);
+  [-0.72, 0.72].forEach(sx => {
+    const side = new THREE.Mesh(new RoundedBoxGeometry(0.1, 3.65, 0.86, 2, 0.02), matOak);
+    side.position.set(sx, 1.825, 0); side.castShadow = true; side.receiveShadow = true; rackGroup.add(side);
+  });
+  const hobbyBookCols = [0xDF8E9F, 0x7FB2CC, 0xECC472, 0x82B6A3, 0xA989BD, 0xE6A17E, 0xF4DFCE];
+  [0.14, 1.0, 1.86, 2.72, 3.58].forEach((sy, rIdx) => {
+    const plank = new THREE.Mesh(new RoundedBoxGeometry(1.44, 0.09, 0.82, 2, 0.02), matOak);
+    plank.position.set(0, sy, 0); plank.receiveShadow = true; rackGroup.add(plank);
+    if (rIdx < 3) {
+      let bx = -0.58;
+      for (let i = 0; i < 7; i++) {
+        const bw = 0.11 + ((i + rIdx) % 3) * 0.025;
+        const bh = 0.46 + ((i * 2 + rIdx) % 3) * 0.11;
+        const bk = new THREE.Mesh(
+          new RoundedBoxGeometry(bw, bh, 0.5, 1, 0.014),
+          new THREE.MeshStandardMaterial({ color: hobbyBookCols[(i + rIdx * 2) % hobbyBookCols.length], roughness: 0.72 })
+        );
+        bk.position.set(bx + bw / 2, sy + 0.045 + bh / 2, -0.04);
+        if (i === 6 && rIdx === 1) { bk.rotation.z = -0.18; bk.position.x += 0.04; }
+        bk.castShadow = true;
+        rackGroup.add(bk);
+        bx += bw + 0.022;
+      }
+    } else if (rIdx === 3) {
+      // Top-shelf board game boxes & mini plushie!
+      const bgBox1 = new THREE.Mesh(new RoundedBoxGeometry(0.58, 0.16, 0.56, 2, 0.02), new THREE.MeshStandardMaterial({ color: 0x7FA898, roughness: 0.65 }));
+      bgBox1.position.set(-0.28, sy + 0.13, 0.02); bgBox1.castShadow = true; rackGroup.add(bgBox1);
+      const bgBox2 = new THREE.Mesh(new RoundedBoxGeometry(0.52, 0.14, 0.5, 2, 0.02), new THREE.MeshStandardMaterial({ color: 0xE6A4B4, roughness: 0.65 }));
+      bgBox2.position.set(-0.26, sy + 0.28, 0.02); bgBox2.rotation.y = 0.12; bgBox2.castShadow = true; rackGroup.add(bgBox2);
+      const miniPlush = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), matCream);
+      miniPlush.position.set(0.36, sy + 0.22, 0.04); miniPlush.castShadow = true; rackGroup.add(miniPlush);
+    }
+  });
+  root.add(rackGroup);
+  tagSpot(rackGroup, 'bookrack', 'Our book & hobby rack');
+  hotspots.push({ id: 'bookrack', label: 'Book & hobby rack', worldPos: new THREE.Vector3(3.15, 3.2, -3.2) });
+
+  // ---- Front-Right Reading Corner: Woven Rug + Two Plump 3D Bean Bag Sofas + Arc Reading Lamp ----
+  const hobbyRug = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.15, 2.18, 0.04, 40),
+    new THREE.MeshStandardMaterial({ map: createBraidedRug('#F8EFE5', '#9AB49E', '#E8C5CC'), roughness: 0.95 })
+  );
+  hobbyRug.position.set(1.15, 0.02, 1.55); hobbyRug.receiveShadow = true; root.add(hobbyRug);
+
+  const beanGroup = new THREE.Group();
+  beanGroup.position.set(1.15, 0, 1.55);
+
+  const roseBeanTex = createFabric('#D98798', '#E9A8B5', [3, 3]);
+  const creamBeanTex = createFabric('#EFE4D4', '#FAF3EA', [3, 3]);
+  const beanBags = [];
+  function createBeanBag(bx, bz, rotY, tex) {
+    const bb = new THREE.Group();
+    bb.position.set(bx, 0, bz);
+    bb.rotation.y = rotY;
+    const mat = new THREE.MeshStandardMaterial({ map: tex.map, bumpMap: tex.bumpMap, bumpScale: 0.045, roughness: 0.9 });
+    // Sculpted organic teardrop lounge bean bag sofa!
+    const base = new THREE.Mesh(new THREE.SphereGeometry(0.84, 22, 16), mat);
+    base.scale.set(1.06, 0.52, 1.12); base.position.set(0, 0.36, 0.06);
+    base.castShadow = true; base.receiveShadow = true; bb.add(base);
+    const backSlump = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), mat);
+    backSlump.scale.set(1.02, 1.05, 0.72); backSlump.position.set(0, 0.72, -0.34);
+    backSlump.rotation.x = -0.22; backSlump.castShadow = true; backSlump.receiveShadow = true; bb.add(backSlump);
+    const topPoof = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), mat);
+    topPoof.scale.set(1.1, 0.75, 0.85); topPoof.position.set(0, 1.18, -0.44);
+    topPoof.castShadow = true; bb.add(topPoof);
+    beanGroup.add(bb);
+    beanBags.push(bb);
+    return bb;
+  }
+  createBeanBag(-0.88, 0.05, 0.55, roseBeanTex);
+  createBeanBag(0.92, -0.25, -0.62, creamBeanTex);
+
+  // Low wooden snack & manga side table between the two bean bags
+  const sTableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.07, 22), matOak);
+  sTableTop.position.set(0.05, 0.54, 0.86); sTableTop.castShadow = true; sTableTop.receiveShadow = true; beanGroup.add(sTableTop);
+  [[-0.19, 0.69], [0.23, 0.69], [0.02, 1.04]].forEach(([lx, lz]) => {
+    const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.024, 0.52, 8), matWalnut);
+    lg.position.set(0.05 + lx, 0.26, lz); lg.castShadow = true; beanGroup.add(lg);
+  });
+  // Open manga book + iced boba cup on side table
+  const manga = new THREE.Mesh(new RoundedBoxGeometry(0.32, 0.045, 0.24, 1, 0.008), matCream);
+  manga.position.set(-0.07, 0.6, 0.83); manga.rotation.y = 0.3; beanGroup.add(manga);
+  const bobaCup = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.052, 0.18, 14), new THREE.MeshStandardMaterial({ color: 0xE6C29F, roughness: 0.25 }));
+  bobaCup.position.set(0.19, 0.665, 0.87); bobaCup.castShadow = true; beanGroup.add(bobaCup);
+  const bobaStraw = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.14, 8), new THREE.MeshStandardMaterial({ color: 0xE88296 }));
+  bobaStraw.position.set(0.2, 0.78, 0.87); bobaStraw.rotation.z = -0.15; beanGroup.add(bobaStraw);
+
+  let beanBounceTimer = 0;
+  function triggerBeanBagBounce() { beanBounceTimer = 1.6; }
+  animations.push((t, dt) => {
+    if (beanBounceTimer > 0) {
+      beanBounceTimer = Math.max(0, beanBounceTimer - dt);
+      const env = Math.sin(Math.min(1, beanBounceTimer / 1.6) * Math.PI);
+      const sq = Math.sin(t * 14) * 0.11 * env;
+      beanBags.forEach((bb, idx) => {
+        const s = idx ? -sq : sq;
+        bb.scale.set(1 + s, 1 - s * 1.1, 1 + s);
+      });
+      if (beanBounceTimer <= 0) beanBags.forEach(bb => bb.scale.set(1, 1, 1));
+    }
+  });
+
+  root.add(beanGroup);
+  tagSpot(beanGroup, 'beanbag', 'Cozy bean bag sofa corner');
+  hotspots.push({ id: 'beanbag', label: 'Bean bag corner', worldPos: new THREE.Vector3(1.15, 1.45, 1.55) });
+
+  // Warm Brass Arc Reading Lamp curving gently over the bean bags
+  const arcLamp = new THREE.Group();
+  arcLamp.position.set(2.95, 0, 1.95);
+  const arcBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.08, 18), matDark);
+  arcBase.position.y = 0.04; arcBase.castShadow = true; arcLamp.add(arcBase);
+  const arcCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.08, 0),
+    new THREE.Vector3(0, 1.95, 0),
+    new THREE.Vector3(-0.35, 2.58, -0.15),
+    new THREE.Vector3(-0.85, 2.38, -0.3)
+  ]);
+  const arcPole = new THREE.Mesh(new THREE.TubeGeometry(arcCurve, 22, 0.025, 8, false), matBrass);
+  arcPole.castShadow = true; arcLamp.add(arcPole);
+  const arcShadeMat = new THREE.MeshStandardMaterial({ color: 0xFBF0DC, emissive: 0xFFD084, emissiveIntensity: 0.75, roughness: 0.7, side: THREE.DoubleSide });
+  const arcShade = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.28, 0.26, 16, 1, true), arcShadeMat);
+  arcShade.position.set(-0.85, 2.26, -0.3); arcLamp.add(arcShade);
+  const readingLight = new THREE.PointLight(0xFFD28A, 1.4, 8, 1.6);
+  readingLight.position.set(-0.85, 2.1, -0.3);
+  arcLamp.add(readingLight);
+  root.add(arcLamp);
+
+  // Soft warm contact shadows grounding Gaming & Hobby Room furniture!
+  const shDesk = createContactShadow(2.75, 0.9, 0.36); shDesk.position.set(-0.65, 0.014, -3.35); root.add(shDesk);
+  const shCh1 = createContactShadow(0.65, 0.65, 0.3); shCh1.position.set(-1.57, 0.014, -2.33); root.add(shCh1);
+  const shCh2 = createContactShadow(0.65, 0.65, 0.3); shCh2.position.set(0.27, 0.014, -2.33); root.add(shCh2);
+  const shRack = createContactShadow(0.98, 0.65, 0.34); shRack.position.set(3.15, 0.014, -3.55); root.add(shRack);
+  const shBb1 = createContactShadow(1.02, 1.02, 0.34); shBb1.position.set(0.27, 0.016, 1.6); root.add(shBb1);
+  const shBb2 = createContactShadow(1.02, 1.02, 0.34); shBb2.position.set(2.07, 0.016, 1.3); root.add(shBb2);
+
+  // ---- Overhead Oak & Linen Drum Ceiling Light (Controlled by Gaming Room Wall Switch!) ----
+  const ceilLamp = new THREE.Group();
+  ceilLamp.position.set(0.65, 4.18, 0.55);
+  const gCord = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.8, 6), matWalnut);
+  gCord.position.y = 0.4; ceilLamp.add(gCord);
+  const gShadeMat = new THREE.MeshStandardMaterial({ color: 0xF7ECDC, emissive: 0xFFD898, emissiveIntensity: 0.25, roughness: 0.85, side: THREE.DoubleSide });
+  const gShade = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.24, 24, 1, true), gShadeMat);
+  ceilLamp.add(gShade);
+  const gBulbMat = new THREE.MeshStandardMaterial({ color: 0xFFFDF5, emissive: 0xFFDC96, emissiveIntensity: 0.6 });
+  const gBulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), gBulbMat);
+  gBulb.position.y = -0.05; ceilLamp.add(gBulb);
+  const gLight = new THREE.PointLight(0xFFD695, 0, 15, 1.4);
+  gLight.position.y = -0.22; gLight.castShadow = true;
+  gLight.shadow.mapSize.set(512, 512); gLight.shadow.bias = -0.002; gLight.shadow.radius = 3;
+  ceilLamp.add(gLight);
+  root.add(ceilLamp);
+
+  const RGB_MODES = {
+    peach:  { strip: 0xFF9E80, neon: 0xFF7B9E, fan: 0xFFAE90 },
+    pink:   { strip: 0xFF8FB8, neon: 0xFF6B9E, fan: 0xFFA2C4 },
+    mint:   { strip: 0x7CE0C4, neon: 0x8CE8D2, fan: 0x7CE0C4 },
+    violet: { strip: 0xB894FF, neon: 0xCE9BFF, fan: 0xB894FF }
+  };
+  function setRgbMode(mode) {
+    const p = RGB_MODES[mode] || RGB_MODES.peach;
+    rgbMat.color.setHex(p.strip); rgbMat.emissive.setHex(p.strip);
+    rgbLight.color.setHex(p.strip);
+    neonMat.color.setHex(p.neon); neonMat.emissive.setHex(p.neon);
+    fanMats.forEach(m => { if (m !== neonMat) { m.color.setHex(p.fan); m.emissive.setHex(p.fan); } });
+  }
+
+  let lightOn = true, lastTod = 'day';
+  function syncRoomLight() {
+    const night = lastTod === 'night', sunset = lastTod === 'sunset';
+    wallSwitch.setOn(lightOn);
+    gLight.intensity = lightOn ? (night ? 4.4 : sunset ? 2.3 : 1.05) : 0;
+    gBulbMat.emissiveIntensity = lightOn ? (night ? 1.85 : sunset ? 1.15 : 0.7) : 0.02;
+    gShadeMat.emissiveIntensity = lightOn ? (night ? 0.42 : sunset ? 0.25 : 0.12) : 0;
+    // Let the RGB desk glow & reading lamp pop extra cozily when main room lights are OFF!
+    rgbLight.intensity = !lightOn ? 2.8 : night ? 2.0 : 1.15;
+    readingLight.intensity = !lightOn ? 2.4 : night ? 2.0 : sunset ? 1.2 : 0.4;
+    arcShadeMat.emissiveIntensity = !lightOn || night ? 1.25 : 0.55;
+  }
+  function setTimeOfDay(tod) {
+    lastTod = tod;
+    win.setTimeOfDay(tod);
+    syncRoomLight();
+  }
+  function setRoomLight(on) { lightOn = !!on; syncRoomLight(); }
+
+  return {
+    root,
+    hotspots,
+    fixtures: [
+      { id: 'switch_gaming', icon: '💡', label: 'Hobby room light switch', worldPos: new THREE.Vector3(-half + 0.16, 1.98, 1.72), anchor: leftWall },
+      { id: 'curtain_gaming', icon: '🪟', label: 'Pull curtains', worldPos: new THREE.Vector3(-half + 0.24, 3.95, -0.22), anchor: leftWall }
+    ],
+    cameraPreset: { pos: new THREE.Vector3(8.6, 6.8, 8.8), target: new THREE.Vector3(0, 1.5, 0) },
+    update(t, dt, cam) { shell.updateWallCutaway(cam); animations.forEach(fn => fn(t, dt)); },
+    setTimeOfDay,
+    setWeather(mode) { win.setWeather(mode); },
+    setCurtainsClosed(c, imm) { win.setCurtainsClosed(c, imm); },
+    setRoomLight,
+    setRgbMode,
+    triggerBeanBagBounce
   };
 }

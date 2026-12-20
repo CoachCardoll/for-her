@@ -148,6 +148,29 @@ button, input { font: inherit; color: inherit; }
   height: 26px;
   filter: drop-shadow(0 0 8px rgba(255, 226, 150, 0.98));
 }
+.fixture-pin {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 50%;
+  border: 1.5px solid var(--trim);
+  background: var(--surface);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 3px 10px var(--shadow);
+  padding: 0;
+  font-size: 0.78rem;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  opacity: 0.86;
+  transition: transform 0.18s ease, opacity 0.2s ease, border-color 0.2s ease;
+}
+.fixture-pin:hover { transform: scale(1.18); opacity: 1; border-color: var(--accent); }
+.fixture-pin.is-off { opacity: 0.62; filter: grayscale(0.45); }
 @keyframes twinkle { 0%, 100% { opacity: 0.52; transform: scale(0.76); } 50% { opacity: 1; transform: scale(1.12); } }
 
 .hover-tag {
@@ -543,6 +566,7 @@ button.list-item:hover:not([disabled]) { border-color: var(--accent); }
   .room-tab { min-height: 30px; padding: 0.18rem 0.54rem; font-size: 0.75rem; }
   .hint-pill { font-size: 0.76rem; padding: 0.34rem 0.76rem; }
   .celebration-banner { font-size: 0.76rem; padding: 0.28rem 0.78rem; }
+  .toast { bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -566,11 +590,12 @@ button.list-item:hover:not([disabled]) { border-color: var(--accent); }
       <button class="room-tab" data-space="living" type="button">🛋️ Living</button>
       <button class="room-tab" data-space="bedroom" type="button">🛏️ Bedroom</button>
       <button class="room-tab" data-space="kitchen" type="button">🍵 Kitchen</button>
+      <button class="room-tab" data-space="gaming" type="button">🎮 Hobby</button>
     </nav>
   </div>
 
   <div class="controls">
-    <button class="chip" id="trackerBtn" type="button" aria-label="Open house and garden discovery map">✨ 0 / 22</button>
+    <button class="chip" id="trackerBtn" type="button" aria-label="Open house and garden discovery map">✨ 0 / 25</button>
     <button class="chip" id="todBtn" type="button" aria-label="Switch lighting time of day">☀️ Auto</button>
     <button class="chip" id="weatherBtn" type="button" aria-label="Switch weather">☀️ Clear</button>
     <button class="chip" id="resetCamBtn" type="button" aria-label="Reset 3D camera angle">↺ Reset</button>
@@ -594,10 +619,10 @@ button.list-item:hover:not([disabled]) { border-color: var(--accent); }
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from './lib/OrbitControls.js';
-import { CONFIG } from './config.js?v=3';
-import { createWarmEnvironment } from './textures.js?v=3';
-import { buildGardenScene } from './scenes/garden.js?v=3';
-import { buildLivingRoom, buildBedroom, buildKitchen } from './scenes/rooms.js?v=3';
+import { CONFIG } from './config.js?v=4';
+import { createWarmEnvironment } from './textures.js?v=4';
+import { buildGardenScene } from './scenes/garden.js?v=4';
+import { buildLivingRoom, buildBedroom, buildKitchen, buildGamingRoom } from './scenes/rooms.js?v=4';
 
 /* ===========================================================
    1. PERSISTENCE (localStorage — remembers her visits!)
@@ -609,11 +634,20 @@ const state = (() => {
     lampOn: true, todOverride: "auto", weather: "clear",
     koiFeeds: 0, waterCount: 0, waterStreak: 0, lastWateredDay: "",
     mailboxCheckedDay: "", customSpotifyUrl: "",
+    curtainsClosed: { living: false, bedroom: false, kitchen: false, gaming: false },
+    roomLights: { living: true, bedroom: true, kitchen: true, gaming: true },
+    rgbMode: "peach",
     musicOn: true, soundsOn: true, secretShown: false
   };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-    return saved ? { ...defaults, ...saved } : defaults;
+    if (!saved) return defaults;
+    return {
+      ...defaults,
+      ...saved,
+      curtainsClosed: { ...defaults.curtainsClosed, ...(saved.curtainsClosed || {}) },
+      roomLights: { ...defaults.roomLights, ...(saved.roomLights || {}) }
+    };
   } catch { return defaults; }
 })();
 const saveState = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} };
@@ -700,6 +734,17 @@ const SFX = {
   chime() { const t = audio().currentTime; tone(988, t, 0.5, 0.065); tone(1319, t + 0.09, 0.6, 0.05); },
   sparkle() { const t = audio().currentTime; [784, 988, 1175, 1568].forEach((f, i) => tone(f, t + i * 0.075, 0.55, 0.055)); },
   click() { tone(1500, audio().currentTime, 0.045, 0.055, "square"); },
+  lightSwitch(on) {
+    const t = audio().currentTime;
+    tone(on ? 1950 : 1250, t, 0.028, 0.08, "square");
+    tone(on ? 920 : 620, t + 0.025, 0.04, 0.07, "triangle");
+  },
+  curtain() {
+    const a = audio(), t = a.currentTime, src = noise(0.45), f = a.createBiquadFilter(), g = a.createGain();
+    f.type = "bandpass"; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(1600, t + 0.35); f.Q.value = 0.8;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    src.connect(f).connect(g).connect(sfxGain); src.start(t);
+  },
   steps() { const t = audio().currentTime; tone(95, t, 0.1, 0.3, "triangle"); tone(85, t + 0.24, 0.1, 0.26, "triangle"); },
   splash() { const t = audio().currentTime; tone(520, t, 0.12, 0.06); tone(780, t + 0.05, 0.24, 0.05); tone(1040, t + 0.11, 0.35, 0.035); },
   water() {
@@ -737,7 +782,7 @@ const SFX = {
     src.start(t); lfo.start(t); lfo.stop(t + 1.75);
   }
 };
-const play = name => { if (state.soundsOn && SFX[name]) SFX[name](); };
+const play = (name, arg) => { if (state.soundsOn && SFX[name]) SFX[name](arg); };
 
 const CHORDS = [[60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67]];
 const PATTERN = [0, 1, 2, 3, 2, 1, 2, 3];
@@ -765,7 +810,7 @@ function startMusicPlayback() {
 }
 
 /* ===========================================================
-   3. THREE.JS 3D ENGINE, LIGHTING & 360° ORBIT CONTROLS
+   3. THREE.JS 3D ENGINE, COZY SHADOWS & 360° ORBIT CONTROLS
    =========================================================== */
 const container = document.getElementById("viewport");
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -774,7 +819,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.06;
+renderer.toneMappingExposure = 1.04;
 container.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -791,48 +836,66 @@ controls.maxDistance = 44;
 controls.minPolarAngle = 0.26;
 controls.maxPolarAngle = Math.PI * 0.485;
 
-// Global 3-Point + Hemisphere Lighting Rig (dynamically adapts to Day / Sunset / Night!)
-const hemiLight = new THREE.HemisphereLight(0xFFF6EA, 0xC8A890, 0.88);
+// Warm Cozy Shadow-Rich Lighting Rig (2048px soft shadows + per-space tight frustum!)
+const hemiLight = new THREE.HemisphereLight(0xFFF6EA, 0xB89178, 0.64);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight(0xFFF2DC, 1.55);
-sunLight.position.set(12, 18, 10);
+const sunLight = new THREE.DirectionalLight(0xFFF0D4, 1.85);
+sunLight.position.set(11, 15, 9);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(1024, 1024);
+sunLight.shadow.mapSize.set(2048, 2048);
 sunLight.shadow.camera.near = 2;
 sunLight.shadow.camera.far = 48;
-sunLight.shadow.camera.left = -11;
-sunLight.shadow.camera.right = 11;
-sunLight.shadow.camera.top = 11;
-sunLight.shadow.camera.bottom = -11;
-sunLight.shadow.bias = -0.0005;
-sunLight.shadow.normalBias = 0.025;
+sunLight.shadow.camera.left = -11.2;
+sunLight.shadow.camera.right = 11.2;
+sunLight.shadow.camera.top = 11.2;
+sunLight.shadow.camera.bottom = -11.2;
+sunLight.shadow.bias = -0.0006;
+sunLight.shadow.normalBias = 0.028;
+sunLight.shadow.radius = 2.6;
 scene.add(sunLight);
 
-const fillLight = new THREE.DirectionalLight(0xE8D8F2, 0.35);
+const fillLight = new THREE.DirectionalLight(0xE8D8F2, 0.22);
 fillLight.position.set(-10, 8, -10);
 scene.add(fillLight);
 
-// Build all 4 rich 3D spaces up-front for instant buttery switching!
+function syncShadowBounds(spaceKey) {
+  const b = spaceKey === "garden" ? 11.2 : 6.6;
+  sunLight.shadow.camera.left = -b;
+  sunLight.shadow.camera.right = b;
+  sunLight.shadow.camera.top = b;
+  sunLight.shadow.camera.bottom = -b;
+  sunLight.shadow.camera.updateProjectionMatrix();
+}
+
+// Build all 5 rich 3D spaces up-front for instant buttery switching!
 const spaces = {
   garden: buildGardenScene(CONFIG),
   living: buildLivingRoom(CONFIG),
   bedroom: buildBedroom(CONFIG),
-  kitchen: buildKitchen(CONFIG)
+  kitchen: buildKitchen(CONFIG),
+  gaming: buildGamingRoom(CONFIG)
 };
 Object.values(spaces).forEach(sp => { sp.root.visible = false; scene.add(sp.root); });
 spaces.bedroom.setLampOn(state.lampOn);
+["living", "bedroom", "kitchen", "gaming"].forEach(k => {
+  spaces[k].setCurtainsClosed?.(!!state.curtainsClosed[k], true);
+  spaces[k].setRoomLight?.(state.roomLights[k] !== false);
+});
+spaces.gaming.setRgbMode?.(state.rgbMode || "peach");
 
 const SPACE_META = {
   garden:  { title: "Knock knock…", sub: `${CONFIG.herName}’s little cottage & garden`, hint: "Drag to rotate 360° · Scroll/pinch to zoom · Tap the rose door to come inside" },
-  living:  { title: `Welcome home, ${CONFIG.herName}`, sub: "Living room — rotate 360° to explore", hint: "Drag to rotate 360° · Tap sparkles or arched doorways to explore" },
-  bedroom: { title: `Welcome home, ${CONFIG.herName}`, sub: "Bedroom — rotate 360° to explore", hint: "Drag to rotate 360° · Tap the bedside lamp, diary, mirror, or Cinnamoroll" },
-  kitchen: { title: `Welcome home, ${CONFIG.herName}`, sub: "Kitchen — rotate 360° to explore", hint: "Drag to rotate 360° · Water the rose, spin the menu, brew tea, or check our bucket list" }
+  living:  { title: `Welcome home, ${CONFIG.herName}`, sub: "Living room — rotate 360° to explore", hint: "Drag to rotate 360° · Pull the curtains, flip the wall light switch, or tap sparkles" },
+  bedroom: { title: `Welcome home, ${CONFIG.herName}`, sub: "Bedroom — rotate 360° to explore", hint: "Drag to rotate 360° · Pull the curtains, flip the wall switch, or hug Cinnamoroll" },
+  kitchen: { title: `Welcome home, ${CONFIG.herName}`, sub: "Kitchen — rotate 360° to explore", hint: "Drag to rotate 360° · Water the rose, flip the wall switch, or spin the menu" },
+  gaming:  { title: `Welcome home, ${CONFIG.herName}`, sub: "Gaming & hobby room — rotate 360° to explore", hint: "Drag to rotate 360° · Flip the light switch off for cozy RGB mode, or tap the PCs & bean bags" }
 };
 
 let activeSpaceKey = "garden";
 let activeSpace = spaces.garden;
 activeSpace.root.visible = true;
+syncShadowBounds("garden");
 
 // Responsive camera framing so both wide desktop AND narrow portrait phones see the full diorama!
 function syncCameraProjection() {
@@ -887,6 +950,8 @@ function activeTimeOfDay() { return state.todOverride === "auto" ? autoTimeOfDay
 function updateLighting() {
   const tod = activeTimeOfDay(), night = tod === "night", sunset = tod === "sunset";
   const rainy = state.weather === "rain", snowy = state.weather === "snow";
+  const isIndoor = activeSpaceKey !== "garden";
+  const curtainsDim = isIndoor && state.curtainsClosed[activeSpaceKey] ? 0.56 : 1.0;
   document.documentElement.setAttribute("data-tod", tod);
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute("content", night ? "#1B1828" : sunset ? "#EFCFB8" : rainy ? "#DDE4EA" : snowy ? "#E6EFF6" : "#F3E9DE");
@@ -898,24 +963,24 @@ function updateLighting() {
   document.getElementById("todBtn").textContent = labels[state.todOverride];
 
   if (night) {
-    hemiLight.color.setHex(rainy ? 0x56649B : 0x6370AD); hemiLight.groundColor.setHex(0x1E182D); hemiLight.intensity = 0.36;
-    sunLight.color.setHex(0x8CA6E4); sunLight.intensity = rainy ? 0.24 : 0.34; sunLight.position.set(-10, 16, 12);
-    fillLight.intensity = 0.16;
+    hemiLight.color.setHex(rainy ? 0x525F96 : 0x626FA8); hemiLight.groundColor.setHex(0x181326); hemiLight.intensity = 0.28 * curtainsDim;
+    sunLight.color.setHex(0x88A4E4); sunLight.intensity = (rainy ? 0.22 : 0.34) * curtainsDim; sunLight.position.set(-10, 15, 11);
+    fillLight.intensity = 0.12 * curtainsDim;
     renderer.toneMappingExposure = 0.94;
   } else if (sunset) {
-    hemiLight.color.setHex(0xFFD2A6); hemiLight.groundColor.setHex(0x9C6C60); hemiLight.intensity = rainy ? 0.66 : 0.78;
-    sunLight.color.setHex(0xFF9F68); sunLight.intensity = rainy ? 1.05 : 1.45; sunLight.position.set(16, 8, 12);
-    fillLight.intensity = 0.35;
+    hemiLight.color.setHex(0xFFD0A2); hemiLight.groundColor.setHex(0x8D5C50); hemiLight.intensity = (rainy ? 0.5 : 0.58) * curtainsDim;
+    sunLight.color.setHex(0xFF965A); sunLight.intensity = (rainy ? 1.25 : 1.78) * curtainsDim; sunLight.position.set(15, 7.5, 11);
+    fillLight.intensity = 0.2 * curtainsDim;
     renderer.toneMappingExposure = 1.02;
   } else {
-    hemiLight.color.setHex(rainy ? 0xE6EEF5 : snowy ? 0xF4F9FF : 0xFFF7EC);
-    hemiLight.groundColor.setHex(rainy ? 0xA89C96 : 0xC8A98E);
-    hemiLight.intensity = rainy ? 0.84 : 0.92;
-    sunLight.color.setHex(rainy ? 0xE4ECF4 : snowy ? 0xFAFCFF : 0xFFF4DF);
-    sunLight.intensity = rainy ? 1.15 : snowy ? 1.38 : 1.58;
-    sunLight.position.set(12, 18, 10);
-    fillLight.intensity = 0.35;
-    renderer.toneMappingExposure = rainy ? 1.02 : 1.08;
+    hemiLight.color.setHex(rainy ? 0xDCE6F0 : snowy ? 0xF0F7FF : 0xFFF5E6);
+    hemiLight.groundColor.setHex(rainy ? 0x9A8E88 : 0xB89278);
+    hemiLight.intensity = (rainy ? 0.58 : 0.64) * curtainsDim;
+    sunLight.color.setHex(rainy ? 0xDFE8F2 : snowy ? 0xFAFCFF : 0xFFF0D4);
+    sunLight.intensity = (rainy ? 1.25 : snowy ? 1.55 : 1.88) * curtainsDim;
+    sunLight.position.set(11, 15, 9);
+    fillLight.intensity = 0.22 * curtainsDim;
+    renderer.toneMappingExposure = rainy ? 1.0 : 1.05;
   }
   Object.values(spaces).forEach(sp => sp.setTimeOfDay(tod));
 }
@@ -993,6 +1058,20 @@ function rebuildSparkles() {
     sparkleLayer.appendChild(btn);
     sparkleNodes.push({ el: btn, worldPos: h.worldPos, anchor: h.anchor || null });
   });
+  (activeSpace.fixtures || []).forEach(f => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    const isSwitch = f.id.startsWith("switch_");
+    const rk = isSwitch ? f.id.slice(7) : f.id.slice(8);
+    const isOff = isSwitch ? state.roomLights[rk] === false : !!state.curtainsClosed[rk];
+    btn.className = "fixture-pin" + (isOff ? " is-off" : "");
+    btn.setAttribute("aria-label", f.label);
+    btn.title = f.label;
+    btn.textContent = f.icon;
+    btn.onclick = () => openSpot(f.id);
+    sparkleLayer.appendChild(btn);
+    sparkleNodes.push({ el: btn, worldPos: f.worldPos, anchor: f.anchor || null });
+  });
 }
 
 const projVec = new THREE.Vector3();
@@ -1051,6 +1130,8 @@ async function switchSpace(key, playSteps = true) {
   document.querySelectorAll(".room-tab").forEach(t => t.classList.toggle("active", t.dataset.space === key));
 
   setCameraImmediate(activeSpace.cameraPreset);
+  syncShadowBounds(key);
+  updateLighting();
   rebuildSparkles();
 
   if (key === "garden") stopMusicPlayback();
@@ -1088,6 +1169,8 @@ async function openFrontDoor() {
   document.querySelectorAll(".room-tab").forEach(t => t.classList.toggle("active", t.dataset.space === "living"));
 
   setCameraImmediate(activeSpace.cameraPreset);
+  syncShadowBounds("living");
+  updateLighting();
   rebuildSparkles();
   if (state.musicOn) startMusicPlayback();
   if (detectSpecialDate()) burstHearts(9, ["♥", "🌹", "✨"]);
@@ -1520,13 +1603,92 @@ const PANELS = {
       state.bucketDone = [...done]; saveState(); PANELS.fridge();
     });
   },
+  kitchenwindow() {
+    const t = activeTimeOfDay();
+    const msg = state.weather === "rain" ? "Warm tea steeping while rain taps against the kitchen window box outside."
+              : state.weather === "snow" ? "Snowflakes drifting past the kitchen roses — time for hot cocoa!"
+              : t === "night" ? "The garden lights glow softly beyond the kitchen sill."
+              : "Warm sunshine pouring across the kitchen sill and our growing rose plant.";
+    body.innerHTML = `<h2>Kitchen window</h2><p class="big-hand pop-in">${msg}</p><p class="muted">Tap the curtains anytime to open or close them.</p>`;
+  },
+  gamingwindow() {
+    const t = activeTimeOfDay();
+    const msg = state.weather === "rain" ? "Rain outside, warm RGB glow inside — peak cozy co-op weather."
+              : state.weather === "snow" ? "Snow falling outside while we curl up on the bean bags."
+              : t === "night" ? "Starry night outside the hobby room — flip the wall light switch off for full RGB vibes!"
+              : "Bright breeze outside the hobby room window. Ready for a cozy session?";
+    body.innerHTML = `<h2>Hobby room window</h2><p class="big-hand pop-in">${msg}</p><p class="muted">Tap the sage curtains anytime to close them for moody gaming vibes.</p>`;
+  },
+  pcsetup() {
+    const rgbOptions = [
+      { id: "peach", label: "🍑 Peach" },
+      { id: "pink", label: "🌸 Pink" },
+      { id: "mint", label: "🌿 Mint" },
+      { id: "violet", label: "💜 Violet" }
+    ];
+    const render = choice => {
+      const rgbBtns = rgbOptions.map(o => `<button class="pill-btn ${state.rgbMode === o.id ? "" : "ghost"}" type="button" data-rgb="${o.id}" style="min-height:34px;padding:0.28rem 0.78rem;font-size:0.8rem">${o.label}</button>`).join("");
+      body.innerHTML = `<h2>Player 1 &amp; Player 2</h2>
+        <p class="muted">Side-by-side desks, matching headsets, and our favorite co-op corner.</p>
+        <div class="btn-row" style="margin-top:0.5rem">${rgbBtns}</div>
+        <div class="spinner-box">
+          <div class="spinner-result pop-in">${choice ? `${choice.emoji} ${esc(choice.name)}` : "What should we play tonight?"}</div>
+          ${choice ? `<p class="muted" style="margin-top:0.35rem">${esc(choice.note)}</p>` : ""}
+        </div>
+        <button class="pill-btn" id="spinGameBtn" type="button">Pick a co-op session 🎮</button>`;
+      body.querySelectorAll("[data-rgb]").forEach(btn => btn.onclick = () => {
+        state.rgbMode = btn.dataset.rgb; saveState();
+        play("click");
+        spaces.gaming.setRgbMode?.(state.rgbMode);
+        toast(`Desk RGB: ${btn.textContent.trim()}`);
+        render(choice);
+      });
+      document.getElementById("spinGameBtn").onclick = () => {
+        play("spin");
+        render(pick(CONFIG.coopGames || [{ emoji: "🎮", name: "Co-op night", note: "You pick!" }]));
+      };
+    };
+    render(null);
+  },
+  bookrack() {
+    const render = choice => {
+      body.innerHTML = `<h2>Our book &amp; hobby rack</h2>
+        <p class="muted">Manga, board games, playlists, and slow afternoons together.</p>
+        <div class="spinner-box">
+          <div class="spinner-result pop-in">${choice ? `${choice.emoji} ${esc(choice.name)}` : "Pull a cozy idea off the shelf!"}</div>
+          ${choice ? `<p class="muted" style="margin-top:0.35rem">${esc(choice.note)}</p>` : ""}
+        </div>
+        <button class="pill-btn" id="spinHobbyBtn" type="button">Pick a cozy hobby 📚</button>`;
+      document.getElementById("spinHobbyBtn").onclick = () => {
+        play("rustle");
+        render(pick(CONFIG.hobbies || [{ emoji: "📚", name: "Read together", note: "On the bean bags!" }]));
+      };
+    };
+    render(null);
+  },
+  beanbag() {
+    spaces.gaming.triggerBeanBagBounce?.();
+    body.innerHTML = `<h2>Bean bag sofa corner</h2>
+      <p class="big-hand pop-in">Sink right in, grab the boba, and let’s read or watch something cozy side by side.</p>
+      <p class="muted">Try closing the curtains and flipping the wall light switch off for maximum cozy reading-lamp vibes.</p>
+      <div class="btn-row">
+        <button class="pill-btn" id="squishBags" type="button">Squish the bean bags ✨</button>
+      </div>`;
+    document.getElementById("squishBags").onclick = () => {
+      play("chime"); burstHearts(6, ["♥", "✨", "☁️"]);
+      spaces.gaming.triggerBeanBagBounce?.();
+      panel.close();
+      toast("Extra comfy! ☁️");
+    };
+  },
   map() {
     const foundSet = new Set(state.found);
     const rows = [
       { id: "garden", name: "Garden", emoji: "🌹" },
       { id: "living", name: "Living room", emoji: "🛋️" },
       { id: "bedroom", name: "Bedroom", emoji: "🛏️" },
-      { id: "kitchen", name: "Kitchen", emoji: "🍵" }
+      { id: "kitchen", name: "Kitchen", emoji: "🍵" },
+      { id: "gaming", name: "Gaming & hobby room", emoji: "🎮" }
     ].map(r => {
       const spots = spaces[r.id].hotspots.filter(h => !h.isDoor).map(h => h.id);
       const count = spots.filter(id => foundSet.has(id)).length;
@@ -1547,7 +1709,7 @@ const PANELS = {
   }
 };
 
-const SPOT_SOUNDS = { cat: "purr", letters: "rustle", mailbox: "rustle", diary: "rustle", lamp: "click", pond: "splash", tea: "kettle", flowers: "sparkle", plant: "sparkle" };
+const SPOT_SOUNDS = { cat: "purr", letters: "rustle", mailbox: "rustle", diary: "rustle", bookrack: "rustle", lamp: "click", pond: "splash", tea: "kettle", flowers: "sparkle", plant: "sparkle" };
 
 function checkSecret() {
   const foundCount = state.found.filter(id => ALL_DISCOVERABLE.includes(id)).length;
@@ -1560,12 +1722,35 @@ function checkSecret() {
 function openSpot(id) {
   audio();
   clearHover();
-  if (!state.found.includes(id)) { state.found.push(id); saveState(); syncTrackerUI(); }
+  if (id.startsWith("curtain_")) {
+    const rk = id.slice(8);
+    state.curtainsClosed[rk] = !state.curtainsClosed[rk];
+    saveState();
+    play("curtain");
+    spaces[rk]?.setCurtainsClosed?.(state.curtainsClosed[rk]);
+    updateLighting();
+    rebuildSparkles();
+    toast(state.curtainsClosed[rk] ? "Curtains closed — extra cozy 🪟" : "Curtains opened ☀️");
+    return;
+  }
+  if (id.startsWith("switch_")) {
+    const rk = id.slice(7);
+    state.roomLights[rk] = state.roomLights[rk] === false;
+    saveState();
+    play("lightSwitch", state.roomLights[rk]);
+    spaces[rk]?.setRoomLight?.(state.roomLights[rk]);
+    rebuildSparkles();
+    toast(state.roomLights[rk] ? "Room lights on 💡" : "Room lights off — cozy mode 🌙");
+    return;
+  }
+  if (ALL_DISCOVERABLE.includes(id) && !state.found.includes(id)) {
+    state.found.push(id); saveState(); syncTrackerUI();
+  }
   play(SPOT_SOUNDS[id] || "chime");
   if (id === "lamp") {
     state.lampOn = !state.lampOn; saveState();
     spaces.bedroom.setLampOn(state.lampOn);
-    toast(state.lampOn ? "Lamp on" : "Lamp off. Cozy.");
+    toast(state.lampOn ? "Bedside lamp on" : "Bedside lamp off. Cozy.");
     checkSecret(); return;
   }
   if (PANELS[id]) { PANELS[id](); panel.showModal(); }
