@@ -4,7 +4,7 @@ import {
   createGrass, createStucco, createShingles, createStone, createWoodPlanks,
   createNameplateTexture, createWaterBump, build3DRose, build3DDaisy, build3DLavender,
   createHeartGeometry
-} from '../textures.js';
+} from '../textures.js?v=3';
 
 function tagInteractive(obj, spotId, label) {
   obj.traverse(child => {

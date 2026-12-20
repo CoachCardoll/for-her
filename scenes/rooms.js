@@ -5,7 +5,7 @@ import {
   createBraidedRug, createQuiltTexture, createSignTexture, createStickyNoteTexture,
   createClockDialTexture, createChalkboardTexture, createPaintingTexture,
   build3DRose, build3DDaisy, createHeartGeometry, loadFramePhotoTexture
-} from '../textures.js';
+} from '../textures.js?v=3';
 
 function tagSpot(obj, spotId, label) {
   obj.traverse(c => { c.userData.spotId = spotId; c.userData.label = label; c.userData.hoverRoot = obj; });

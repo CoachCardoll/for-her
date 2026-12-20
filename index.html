@@ -594,10 +594,10 @@ button.list-item:hover:not([disabled]) { border-color: var(--accent); }
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from './lib/OrbitControls.js';
-import { CONFIG } from './config.js';
-import { createWarmEnvironment } from './textures.js';
-import { buildGardenScene } from './scenes/garden.js';
-import { buildLivingRoom, buildBedroom, buildKitchen } from './scenes/rooms.js';
+import { CONFIG } from './config.js?v=3';
+import { createWarmEnvironment } from './textures.js?v=3';
+import { buildGardenScene } from './scenes/garden.js?v=3';
+import { buildLivingRoom, buildBedroom, buildKitchen } from './scenes/rooms.js?v=3';
 
 /* ===========================================================
    1. PERSISTENCE (localStorage — remembers her visits!)
@@ -938,7 +938,7 @@ function syncMailboxFlag() {
     return today >= new Date(y, m - 1, d);
   }).length;
   const hasMail = (unlockedCount > 0 || !!detectSpecialDate()) && state.mailboxCheckedDay !== todayKey();
-  spaces.garden.setMailboxFlag(hasMail);
+  spaces.garden.setMailboxFlag?.(hasMail);
 }
 
 function detectSpecialDate() {
