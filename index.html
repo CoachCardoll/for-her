@@ -74,6 +74,16 @@
   --paper-ink: #4B2E28;
   color-scheme: dark;
 }
+:root[data-weather="rain"]:not([data-tod="night"]):not([data-tod="sunset"]) {
+  --bg: #DDE4EA;
+  --bg-glow: #EFF4F8;
+  --bg-edge: #BEC9D4;
+}
+:root[data-weather="snow"]:not([data-tod="night"]):not([data-tod="sunset"]) {
+  --bg: #E6EFF6;
+  --bg-glow: #F8FCFF;
+  --bg-edge: #C9D8E6;
+}
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -489,12 +499,47 @@ button.list-item:hover:not([disabled]) { border-color: var(--accent); }
   font-weight: 700;
   color: var(--sage);
 }
+.streak-pill {
+  display: inline-block;
+  margin: 0.35rem 0.2rem 0;
+  padding: 0.26rem 0.72rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--trim);
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.spotify-wrap {
+  margin: 0.75rem 0 0.45rem;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid var(--trim);
+  background: #1F1F24;
+  box-shadow: 0 8px 20px var(--shadow);
+}
+.spotify-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+}
+.mailbox-card {
+  margin: 0.7rem 0 0.4rem;
+  padding: 0.9rem 1rem;
+  border-radius: 16px;
+  background: var(--surface-2);
+  border: 1.5px dashed var(--accent);
+  text-align: left;
+  display: grid;
+  gap: 0.45rem;
+}
 
 @media (max-width: 720px) {
-  .hud-top { padding: calc(0.5rem + env(safe-area-inset-top, 0px)) 0.6rem 0; gap: 0.36rem; }
+  .hud-top { padding: calc(0.5rem + env(safe-area-inset-top, 0px)) 0.6rem 0; gap: 0.34rem; }
   .title-card { width: 100%; padding: 0.44rem 0.72rem; }
-  .controls { width: 100%; justify-content: center; gap: 0.28rem; }
-  .chip { min-height: 34px; padding: 0.26rem 0.56rem; font-size: 0.74rem; }
+  .controls { width: 100%; justify-content: center; gap: 0.26rem; }
+  .chip { min-height: 32px; padding: 0.22rem 0.52rem; font-size: 0.72rem; }
   .room-tab { min-height: 30px; padding: 0.18rem 0.54rem; font-size: 0.75rem; }
   .hint-pill { font-size: 0.76rem; padding: 0.34rem 0.76rem; }
   .celebration-banner { font-size: 0.76rem; padding: 0.28rem 0.78rem; }
@@ -525,8 +570,9 @@ button.list-item:hover:not([disabled]) { border-color: var(--accent); }
   </div>
 
   <div class="controls">
-    <button class="chip" id="trackerBtn" type="button" aria-label="Open house and garden discovery map">✨ 0 / 21</button>
+    <button class="chip" id="trackerBtn" type="button" aria-label="Open house and garden discovery map">✨ 0 / 22</button>
     <button class="chip" id="todBtn" type="button" aria-label="Switch lighting time of day">☀️ Auto</button>
+    <button class="chip" id="weatherBtn" type="button" aria-label="Switch weather">☀️ Clear</button>
     <button class="chip" id="resetCamBtn" type="button" aria-label="Reset 3D camera angle">↺ Reset</button>
     <button class="chip" id="musicBtn" type="button" aria-pressed="true">♪ Music</button>
     <button class="chip" id="soundBtn" type="button" aria-pressed="true">🔔 Sounds</button>
@@ -560,7 +606,10 @@ const STORE_KEY = "our-little-house-v2";
 const state = (() => {
   const defaults = {
     found: [], hugs: 0, pets: 0, wishes: [], bucketDone: [],
-    lampOn: true, todOverride: "auto", musicOn: true, soundsOn: true, secretShown: false
+    lampOn: true, todOverride: "auto", weather: "clear",
+    koiFeeds: 0, waterCount: 0, waterStreak: 0, lastWateredDay: "",
+    mailboxCheckedDay: "", customSpotifyUrl: "",
+    musicOn: true, soundsOn: true, secretShown: false
   };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
@@ -570,9 +619,10 @@ const state = (() => {
 const saveState = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} };
 
 /* ===========================================================
-   2. WEB AUDIO SYNTHESIZER (gentle cozy sound effects & music box)
+   2. WEB AUDIO SYNTHESIZER (gentle cozy sound effects, rain & music box)
    =========================================================== */
 let actx = null, sfxGain = null, musicGain = null, musicTimer = null, musicAudio = null;
+let rainNodes = null;
 function audio() {
   if (!actx) {
     actx = new (window.AudioContext || window.webkitAudioContext)();
@@ -596,6 +646,55 @@ function noise(dur) {
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const src = a.createBufferSource(); src.buffer = buf; return src;
 }
+function stopRainAudio() {
+  if (!rainNodes) return;
+  const { src, gain } = rainNodes;
+  rainNodes = null;
+  try {
+    const now = actx ? actx.currentTime : 0;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setTargetAtTime(0.0001, now, 0.14);
+    setTimeout(() => { try { src.stop(); src.disconnect(); } catch {} }, 420);
+  } catch {}
+}
+function startRainAudio() {
+  if (rainNodes || !actx || !state.soundsOn || state.weather !== "rain") return;
+  const a = actx;
+  const dur = 3.0;
+  const len = Math.floor(a.sampleRate * dur);
+  const buf = a.createBuffer(1, len, a.sampleRate);
+  const d = buf.getChannelData(0);
+  // Soft pink-ish filtered noise for gentle rain on cottage roof & windowpanes
+  let b0 = 0, b1 = 0, b2 = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    b0 = 0.997 * b0 + w * 0.029;
+    b1 = 0.985 * b1 + w * 0.032;
+    b2 = 0.950 * b2 + w * 0.048;
+    d[i] = (b0 + b1 + b2 + w * 0.015) * 1.15;
+  }
+  // Crossfade loop seam smoothly
+  const fade = Math.min(2048, Math.floor(len / 8));
+  for (let i = 0; i < fade; i++) {
+    const k = i / fade;
+    d[len - fade + i] = d[len - fade + i] * (1 - k) + d[i] * k;
+  }
+  const src = a.createBufferSource();
+  src.buffer = buf; src.loop = true;
+  const lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 820;
+  const hp = a.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 180;
+  const gain = a.createGain();
+  const now = a.currentTime;
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.11, now + 0.55);
+  src.connect(hp).connect(lp).connect(gain).connect(sfxGain);
+  src.start(now);
+  rainNodes = { src, gain };
+}
+function syncRainAudio() {
+  if (state.weather === "rain" && state.soundsOn) startRainAudio();
+  else stopRainAudio();
+}
 const SFX = {
   knock() { const t = audio().currentTime; tone(145, t, 0.12, 0.45, "triangle"); tone(145, t + 0.22, 0.12, 0.45, "triangle"); },
   chime() { const t = audio().currentTime; tone(988, t, 0.5, 0.065); tone(1319, t + 0.09, 0.6, 0.05); },
@@ -603,6 +702,14 @@ const SFX = {
   click() { tone(1500, audio().currentTime, 0.045, 0.055, "square"); },
   steps() { const t = audio().currentTime; tone(95, t, 0.1, 0.3, "triangle"); tone(85, t + 0.24, 0.1, 0.26, "triangle"); },
   splash() { const t = audio().currentTime; tone(520, t, 0.12, 0.06); tone(780, t + 0.05, 0.24, 0.05); tone(1040, t + 0.11, 0.35, 0.035); },
+  water() {
+    const a = audio(), t = a.currentTime;
+    [660, 880, 1046, 1318, 1568].forEach((f, i) => tone(f, t + i * 0.065, 0.22, 0.042));
+    const src = noise(0.65), f = a.createBiquadFilter(), g = a.createGain();
+    f.type = "bandpass"; f.frequency.value = 2400; f.Q.value = 0.9;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
+    src.connect(f).connect(g).connect(sfxGain); src.start(t);
+  },
   kettle() {
     const a = audio(), t = a.currentTime, src = noise(0.75), f = a.createBiquadFilter(), g = a.createGain();
     f.type = "bandpass"; f.frequency.value = 1800; f.Q.value = 1.2;
@@ -720,7 +827,7 @@ const SPACE_META = {
   garden:  { title: "Knock knock…", sub: `${CONFIG.herName}’s little cottage & garden`, hint: "Drag to rotate 360° · Scroll/pinch to zoom · Tap the rose door to come inside" },
   living:  { title: `Welcome home, ${CONFIG.herName}`, sub: "Living room — rotate 360° to explore", hint: "Drag to rotate 360° · Tap sparkles or arched doorways to explore" },
   bedroom: { title: `Welcome home, ${CONFIG.herName}`, sub: "Bedroom — rotate 360° to explore", hint: "Drag to rotate 360° · Tap the bedside lamp, diary, mirror, or Cinnamoroll" },
-  kitchen: { title: `Welcome home, ${CONFIG.herName}`, sub: "Kitchen — rotate 360° to explore", hint: "Drag to rotate 360° · Spin the menu, brew tea, or check our bucket list" }
+  kitchen: { title: `Welcome home, ${CONFIG.herName}`, sub: "Kitchen — rotate 360° to explore", hint: "Drag to rotate 360° · Water the rose, spin the menu, brew tea, or check our bucket list" }
 };
 
 let activeSpaceKey = "garden";
@@ -762,20 +869,27 @@ function setCameraImmediate(preset) {
 setCameraImmediate(activeSpace.cameraPreset);
 
 /* ===========================================================
-   4. TIME OF DAY & SPECIAL DATE CELEBRATIONS
+   4. TIME OF DAY, WEATHER & SPECIAL DATE CELEBRATIONS
    =========================================================== */
 const start = new Date(CONFIG.startYear, CONFIG.startMonth - 1, CONFIG.startDay);
 const MS_SECOND = 1000, MS_MINUTE = 60000, MS_HOUR = 3600000, MS_DAY = 86400000;
 const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+function todayKey(offsetDays = 0) {
+  const d = new Date();
+  if (offsetDays) d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 function autoTimeOfDay() { const h = new Date().getHours(); return h >= 19 || h < 6 ? "night" : h >= 17 ? "sunset" : "day"; }
 function activeTimeOfDay() { return state.todOverride === "auto" ? autoTimeOfDay() : state.todOverride; }
 
 function updateLighting() {
   const tod = activeTimeOfDay(), night = tod === "night", sunset = tod === "sunset";
+  const rainy = state.weather === "rain", snowy = state.weather === "snow";
   document.documentElement.setAttribute("data-tod", tod);
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute("content", night ? "#1B1828" : sunset ? "#EFCFB8" : "#F3E9DE");
+  if (metaTheme) metaTheme.setAttribute("content", night ? "#1B1828" : sunset ? "#EFCFB8" : rainy ? "#DDE4EA" : snowy ? "#E6EFF6" : "#F3E9DE");
 
   const labels = {
     auto: { day: "☀️ Auto", sunset: "🌅 Auto", night: "🌙 Auto" }[autoTimeOfDay()],
@@ -784,22 +898,47 @@ function updateLighting() {
   document.getElementById("todBtn").textContent = labels[state.todOverride];
 
   if (night) {
-    hemiLight.color.setHex(0x6370AD); hemiLight.groundColor.setHex(0x1E182D); hemiLight.intensity = 0.36;
-    sunLight.color.setHex(0x8CA6E4); sunLight.intensity = 0.34; sunLight.position.set(-10, 16, 12);
+    hemiLight.color.setHex(rainy ? 0x56649B : 0x6370AD); hemiLight.groundColor.setHex(0x1E182D); hemiLight.intensity = 0.36;
+    sunLight.color.setHex(0x8CA6E4); sunLight.intensity = rainy ? 0.24 : 0.34; sunLight.position.set(-10, 16, 12);
     fillLight.intensity = 0.16;
     renderer.toneMappingExposure = 0.94;
   } else if (sunset) {
-    hemiLight.color.setHex(0xFFD2A6); hemiLight.groundColor.setHex(0x9C6C60); hemiLight.intensity = 0.78;
-    sunLight.color.setHex(0xFF9F68); sunLight.intensity = 1.45; sunLight.position.set(16, 8, 12);
+    hemiLight.color.setHex(0xFFD2A6); hemiLight.groundColor.setHex(0x9C6C60); hemiLight.intensity = rainy ? 0.66 : 0.78;
+    sunLight.color.setHex(0xFF9F68); sunLight.intensity = rainy ? 1.05 : 1.45; sunLight.position.set(16, 8, 12);
     fillLight.intensity = 0.35;
-    renderer.toneMappingExposure = 1.04;
+    renderer.toneMappingExposure = 1.02;
   } else {
-    hemiLight.color.setHex(0xFFF7EC); hemiLight.groundColor.setHex(0xC8A98E); hemiLight.intensity = 0.92;
-    sunLight.color.setHex(0xFFF4DF); sunLight.intensity = 1.58; sunLight.position.set(12, 18, 10);
+    hemiLight.color.setHex(rainy ? 0xE6EEF5 : snowy ? 0xF4F9FF : 0xFFF7EC);
+    hemiLight.groundColor.setHex(rainy ? 0xA89C96 : 0xC8A98E);
+    hemiLight.intensity = rainy ? 0.84 : 0.92;
+    sunLight.color.setHex(rainy ? 0xE4ECF4 : snowy ? 0xFAFCFF : 0xFFF4DF);
+    sunLight.intensity = rainy ? 1.15 : snowy ? 1.38 : 1.58;
+    sunLight.position.set(12, 18, 10);
     fillLight.intensity = 0.35;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = rainy ? 1.02 : 1.08;
   }
   Object.values(spaces).forEach(sp => sp.setTimeOfDay(tod));
+}
+
+function updateWeather() {
+  const mode = ["clear", "rain", "snow"].includes(state.weather) ? state.weather : "clear";
+  state.weather = mode;
+  document.documentElement.setAttribute("data-weather", mode);
+  document.getElementById("weatherBtn").textContent = { clear: "☀️ Clear", rain: "🌧️ Rain", snow: "❄️ Snow" }[mode];
+  Object.values(spaces).forEach(sp => { if (sp.setWeather) sp.setWeather(mode); });
+  updateLighting();
+  syncRainAudio();
+}
+
+function syncMailboxFlag() {
+  const today = new Date();
+  const unlockedCount = CONFIG.letters.filter(l => {
+    if (!l.unlock) return true;
+    const [y, m, d] = l.unlock.split("-").map(Number);
+    return today >= new Date(y, m - 1, d);
+  }).length;
+  const hasMail = (unlockedCount > 0 || !!detectSpecialDate()) && state.mailboxCheckedDay !== todayKey();
+  spaces.garden.setMailboxFlag(hasMail);
 }
 
 function detectSpecialDate() {
@@ -899,6 +1038,7 @@ async function switchSpace(key, playSteps = true) {
   await wait(260);
 
   activeSpace.root.visible = false;
+  clearHover();
   activeSpaceKey = key;
   activeSpace = spaces[key];
   activeSpace.root.visible = true;
@@ -935,6 +1075,7 @@ async function openFrontDoor() {
   await wait(280);
 
   activeSpace.root.visible = false;
+  clearHover();
   activeSpaceKey = "living";
   activeSpace = spaces.living;
   activeSpace.root.visible = true;
@@ -957,12 +1098,23 @@ async function openFrontDoor() {
 }
 
 /* ===========================================================
-   7. RAYCASTED 3D HOVER & TAP INTERACTION (Drag-Safe!)
+   7. RAYCASTED 3D HOVER LIFT & TAP INTERACTION (Drag-Safe!)
    =========================================================== */
 const raycaster = new THREE.Raycaster();
 const pointerNDC = new THREE.Vector2();
 const hoverTag = document.getElementById("hoverTag");
 let downPos = { x: 0, y: 0 }, isPointerDown = false;
+let hoveredRoot = null, hoveredTargetScale = 1;
+const activeHoverRoots = new Set();
+const GENTLE_POP_SPOTS = new Set(["pond", "gazebo", "flowers", "bed", "fridge", "window", "bedwindow"]);
+
+function clearHover() {
+  hoveredRoot = null;
+  hoveredTargetScale = 1;
+  container.classList.remove("pointer");
+  hoverTag.classList.remove("show");
+  if (activeSpaceKey === "garden") spaces.garden.setDoorHover(false);
+}
 
 function hitTest(clientX, clientY) {
   pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
@@ -990,6 +1142,7 @@ renderer.domElement.addEventListener("pointerdown", e => {
   isPointerDown = true;
   downPos = { x: e.clientX, y: e.clientY };
   container.classList.add("dragging");
+  clearHover();
 });
 window.addEventListener("pointerup", e => {
   if (!isPointerDown) return;
@@ -1010,7 +1163,7 @@ window.addEventListener("pointerup", e => {
 });
 
 renderer.domElement.addEventListener("pointermove", e => {
-  if (isPointerDown || panel.open) { hoverTag.classList.remove("show"); return; }
+  if (isPointerDown || panel.open) { clearHover(); return; }
   const hit = hitTest(e.clientX, e.clientY);
   if (hit) {
     container.classList.add("pointer");
@@ -1019,12 +1172,18 @@ renderer.domElement.addEventListener("pointermove", e => {
     hoverTag.style.top = e.clientY + "px";
     hoverTag.classList.add("show");
     if (activeSpaceKey === "garden") spaces.garden.setDoorHover(hit.spotId === "frontdoor");
+    if (hit.hoverRoot && hit.spotId !== "frontdoor") {
+      hoveredRoot = hit.hoverRoot;
+      hoveredTargetScale = GENTLE_POP_SPOTS.has(hit.spotId) ? 1.022 : 1.045;
+      activeHoverRoots.add(hoveredRoot);
+    } else {
+      hoveredRoot = null;
+    }
   } else {
-    container.classList.remove("pointer");
-    hoverTag.classList.remove("show");
-    if (activeSpaceKey === "garden") spaces.garden.setDoorHover(false);
+    clearHover();
   }
 });
+renderer.domElement.addEventListener("pointerleave", clearHover);
 
 /* ===========================================================
    8. POP-UP CARDS & ALL INTERACTIVE FEATURES
@@ -1034,9 +1193,28 @@ const body = document.getElementById("panelBody");
 const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const parseDate = t => { const [y, m, d] = t.split("-").map(Number); return new Date(y, m - 1, d); };
 const pick = list => list[Math.floor(Math.random() * list.length)];
-let deck = [], drawn = 0, photoIndex = 0;
+let deck = [], drawn = 0, photoIndex = 0, radioPausedMusic = false;
 function shuffle(list) { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function nextReason() { if (!deck.length) deck = shuffle(CONFIG.reasons); drawn++; return deck.pop(); }
+
+function spotifyEmbedInfo(url) {
+  if (!url) return null;
+  const m = String(url).match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|playlist|episode)\/([a-zA-Z0-9]+)/i);
+  if (!m) return null;
+  const kind = m[1].toLowerCase();
+  return {
+    kind,
+    embedUrl: `https://open.spotify.com/embed/${kind}/${m[2]}?utm_source=generator&theme=0`,
+    height: kind === "track" || kind === "episode" ? 152 : 352
+  };
+}
+
+function pauseMusicForSpotify() {
+  if (state.musicOn && activeSpaceKey !== "garden") {
+    stopMusicPlayback();
+    radioPausedMusic = true;
+  }
+}
 
 function updateCounter() {
   const diff = Math.max(0, Date.now() - start.getTime());
@@ -1049,15 +1227,52 @@ function updateCounter() {
 }
 
 const PANELS = {
+  mailbox() {
+    state.mailboxCheckedDay = todayKey();
+    saveState();
+    syncMailboxFlag();
+    const today = new Date();
+    const unlocked = [], locked = [];
+    CONFIG.letters.forEach(l => {
+      const at = l.unlock ? parseDate(l.unlock) : null;
+      if (at && today < at) locked.push({ ...l, daysLeft: Math.ceil((at - today) / MS_DAY) });
+      else unlocked.push(l);
+    });
+    locked.sort((a, b) => a.daysLeft - b.daysLeft);
+    const special = detectSpecialDate();
+    body.innerHTML = `<h2>Our garden mailbox</h2>
+      <p class="big-hand pop-in">${unlocked.length ? `You’ve got ${unlocked.length} letter${unlocked.length === 1 ? "" : "s"} waiting inside!` : "Checking the post for little notes…"}</p>
+      <div class="mailbox-card">
+        ${special ? `<div><strong>✨ Today’s delivery:</strong> ${esc(special)}</div>` : ""}
+        <div><strong>💌 Ready to read:</strong> ${unlocked.length} letter${unlocked.length === 1 ? "" : "s"} on the coffee table</div>
+        ${locked.length ? `<div><strong>🔒 Next sealed envelope:</strong> “${esc(locked[0].title)}” opens in ${locked[0].daysLeft} day${locked[0].daysLeft === 1 ? "" : "s"}</div>` : ""}
+      </div>
+      <div class="btn-row">
+        <button class="pill-btn" id="openLettersFromMail" type="button">Read our letters 💌</button>
+      </div>`;
+    document.getElementById("openLettersFromMail").onclick = () => { play("rustle"); PANELS.letters(); };
+  },
   pond() {
     const allWishes = [...state.wishes, ...CONFIG.initialWishes];
     const items = allWishes.slice(0, 6).map(w => `<div class="list-item"><span>🪷</span><div>${esc(w)}</div></div>`).join("");
     body.innerHTML = `<h2>Wishing koi pond</h2>
-      <p class="muted">The koi ripple softly beneath the lily pads. Drop a little wish into the water.</p>
+      <p class="muted">The koi ripple softly beneath the lily pads. Feed them or drop a little wish into the water.</p>
+      ${state.koiFeeds > 0 ? `<span class="streak-pill">🐟 Fed the koi ${state.koiFeeds} time${state.koiFeeds === 1 ? "" : "s"}</span>` : ""}
+      <div class="btn-row" style="margin-top:0.65rem">
+        <button class="pill-btn" id="feedKoiBtn" type="button">Feed the koi 🐟</button>
+      </div>
       <form class="wish-form" id="wishForm">
         <input class="wish-input" id="wishInput" type="text" maxlength="120" placeholder="Make a wish…" autocomplete="off" required>
         <button class="pill-btn" type="submit" style="margin-top:0">Toss</button>
       </form><div class="list">${items}</div>`;
+    document.getElementById("feedKoiBtn").onclick = () => {
+      state.koiFeeds++; saveState();
+      play("splash");
+      burstHearts(6, ["🐟", "✨", "🪷"]);
+      spaces.garden.triggerKoiFeed();
+      panel.close();
+      toast(`Fed the koi (#${state.koiFeeds}) — watch them swim over! 🐟`);
+    };
     document.getElementById("wishForm").onsubmit = e => {
       e.preventDefault();
       const val = document.getElementById("wishInput").value.trim();
@@ -1116,18 +1331,33 @@ const PANELS = {
   },
   window() {
     const t = activeTimeOfDay(), h = new Date().getHours();
-    const line = t === "night" ? (h < 6 && state.todOverride === "auto" ? "It’s so late! Go to sleep, I’ll be in your dreams." : "The stars are out. Every one of them is a goodnight from me.")
+    const line = state.weather === "rain" ? "Listen to the rain tapping softly on the glass. Perfect weather to stay curled up together."
+                 : state.weather === "snow" ? "Soft snow is drifting past the window. Warm socks and hot cocoa weather."
+                 : t === "night" ? (h < 6 && state.todOverride === "auto" ? "It’s so late! Go to sleep, I’ll be in your dreams." : "The stars are out. Every one of them is a goodnight from me.")
                  : t === "sunset" ? "Look at that sunset. I wish I was watching it with you."
                  : h < 12 ? "Good morning, sunshine. The sky’s pretty, but you’re prettier." : "Afternoon already. Have you eaten? Go get a snack.";
-    body.innerHTML = `<h2>Looking outside</h2><p class="big-hand">${line}</p>`;
+    body.innerHTML = `<h2>Looking outside</h2><p class="big-hand pop-in">${line}</p><p class="muted">Try switching Clear, Rain, or Snow in the top bar anytime.</p>`;
   },
   cat() {
+    spaces.living.triggerMochiPet();
     const render = () => {
-      body.innerHTML = `<h2>${esc(CONFIG.catName)} is napping</h2><p class="big-hand pop-in">Purr… purr…</p>
+      body.innerHTML = `<h2>${esc(CONFIG.catName)} perks up!</h2><p class="big-hand pop-in">Purr… purr…</p>
         <p class="muted">${esc(CONFIG.catName)} says you’re the best person in the house. (I agree.)</p>
-        ${state.pets > 0 ? `<p class="muted">Petted ${state.pets} time${state.pets === 1 ? "" : "s"} across your visits ♥</p>` : ""}
-        <button class="pill-btn" id="petCat" type="button">Pet ${esc(CONFIG.catName)} ♥</button>`;
-      document.getElementById("petCat").onclick = () => { state.pets++; saveState(); play("purr"); burstHearts(5, ["♥", "♡", "✨"]); render(); };
+        ${state.pets > 0 ? `<span class="streak-pill">🐾 Petted ${state.pets} time${state.pets === 1 ? "" : "s"} across your visits</span>` : ""}
+        <div class="btn-row">
+          <button class="pill-btn" id="petCat" type="button">Pet ${esc(CONFIG.catName)} ♥</button>
+          <button class="pill-btn ghost" id="watchCat" type="button">Watch ${esc(CONFIG.catName)} stretch ✨</button>
+        </div>`;
+      document.getElementById("petCat").onclick = () => {
+        state.pets++; saveState(); play("purr"); burstHearts(5, ["♥", "♡", "✨"]);
+        spaces.living.triggerMochiPet(); render();
+      };
+      document.getElementById("watchCat").onclick = () => {
+        state.pets++; saveState(); play("purr");
+        spaces.living.triggerMochiPet();
+        panel.close();
+        toast(`${CONFIG.catName} is stretching happily! 🐾`);
+      };
     }; render();
   },
   photos() {
@@ -1141,26 +1371,87 @@ const PANELS = {
       document.getElementById("nextPhoto").onclick = () => { photoIndex = (photoIndex + 1) % total; PANELS.photos(); };
     }
   },
-  radio() {
-    if (!CONFIG.songs.length) { body.innerHTML = `<h2>Our songs</h2><p>A playlist of songs that remind me of you is coming soon.</p><p class="muted">Tune in later.</p>`; return; }
-    const list = CONFIG.songs.map(s => `<div class="list-item"><span>🎵</span><div>${esc(s.title)}<small>${esc(s.artist)}</small>
-      <small>${esc(s.note)}</small>${s.link ? `<small><a href="${esc(s.link)}" target="_blank" rel="noopener">Listen</a></small>` : ""}</div></div>`).join("");
-    body.innerHTML = `<h2>Our songs</h2><div class="list">${list}</div>`;
+  radio(selectedSpotifyUrl = "") {
+    const primaryUrl = selectedSpotifyUrl || CONFIG.spotifyPlaylist || state.customSpotifyUrl || (CONFIG.songs.find(s => spotifyEmbedInfo(s.link))?.link || "");
+    const embed = spotifyEmbedInfo(primaryUrl);
+    const hasConfigured = !!spotifyEmbedInfo(CONFIG.spotifyPlaylist) || CONFIG.songs.length > 0;
+
+    if (embed) pauseMusicForSpotify();
+
+    const embedHtml = embed
+      ? `<div class="spotify-wrap pop-in"><iframe class="spotify-frame" src="${esc(embed.embedUrl)}" height="${embed.height}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify radio player"></iframe></div>
+         <p class="muted" style="font-size:0.82rem">House music box paused while the Spotify radio is open.</p>`
+      : "";
+
+    const songsHtml = CONFIG.songs.length
+      ? `<div class="list">${CONFIG.songs.map((s, i) => {
+          const sp = spotifyEmbedInfo(s.link);
+          return `<div class="list-item"><span>🎵</span><div style="flex:1">${esc(s.title)}<small>${esc(s.artist)}</small>
+            ${s.note ? `<small>${esc(s.note)}</small>` : ""}
+            ${sp ? `<small><button type="button" class="pill-btn ghost" data-play-sp="${i}" style="min-height:30px;padding:0.2rem 0.7rem;margin-top:0.35rem;font-size:0.78rem">▶ Play in radio</button></small>`
+                 : s.link ? `<small><a href="${esc(s.link)}" target="_blank" rel="noopener">Listen</a></small>` : ""}
+          </div></div>`;
+        }).join("")}</div>`
+      : "";
+
+    const emptyHtml = !hasConfigured
+      ? `${!embed ? `<p>A Spotify playlist of songs that remind me of you is coming soon.</p><p class="muted">You can also paste any Spotify playlist or song link below to play it right here on our radio!</p>` : ""}
+         <form class="wish-form" id="spotifyForm">
+           <input class="wish-input" id="spotifyInput" type="url" placeholder="Paste a Spotify track or playlist link…" value="${esc(state.customSpotifyUrl || "")}" autocomplete="off">
+           <button class="pill-btn" type="submit" style="margin-top:0">Tune in</button>
+         </form>
+         ${state.customSpotifyUrl ? `<button class="pill-btn ghost" id="clearSpotifyBtn" type="button" style="min-height:34px;padding:0.3rem 0.9rem;font-size:0.82rem">Clear custom link</button>` : ""}`
+      : "";
+
+    body.innerHTML = `<h2>Our Spotify radio</h2>${embedHtml}${songsHtml}${emptyHtml}`;
+
+    body.querySelectorAll("[data-play-sp]").forEach(btn => btn.onclick = () => {
+      play("click");
+      const song = CONFIG.songs[Number(btn.dataset.playSp)];
+      if (song && song.link) PANELS.radio(song.link);
+    });
+    const spForm = document.getElementById("spotifyForm");
+    if (spForm) spForm.onsubmit = e => {
+      e.preventDefault();
+      const raw = document.getElementById("spotifyInput").value.trim();
+      if (!spotifyEmbedInfo(raw)) { toast("Please paste a valid open.spotify.com link"); return; }
+      state.customSpotifyUrl = raw; saveState(); play("chime");
+      toast("Tuned the radio to Spotify! 🎧");
+      PANELS.radio(raw);
+    };
+    const clearBtn = document.getElementById("clearSpotifyBtn");
+    if (clearBtn) clearBtn.onclick = () => {
+      state.customSpotifyUrl = ""; saveState(); play("click");
+      if (radioPausedMusic && state.musicOn && activeSpaceKey !== "garden") { startMusicPlayback(); radioPausedMusic = false; }
+      PANELS.radio();
+    };
   },
   bedwindow() {
     const t = activeTimeOfDay();
-    const msg = t === "night" ? "The garden fireflies are dancing below. Close your eyes and make a quiet wish."
+    const msg = state.weather === "rain" ? "Raindrops are sliding down the bedroom glass while the bedside lamp glows warm inside."
+              : state.weather === "snow" ? "Quiet snowflakes are falling over our rose garden outside. Stay cozy under the quilt."
+              : t === "night" ? "The garden fireflies are dancing below. Close your eyes and make a quiet wish."
               : t === "sunset" ? "Golden hour drifting through the curtains — everything feels softer with you."
               : "A soft breeze from the rose garden is drifting right into our bedroom.";
-    body.innerHTML = `<h2>Bedroom window</h2><p class="big-hand pop-in">${msg}</p><p class="muted">Try switching Day, Sunset, and Night in the top bar anytime.</p>`;
+    body.innerHTML = `<h2>Bedroom window</h2><p class="big-hand pop-in">${msg}</p><p class="muted">Try switching lighting or weather in the top bar anytime.</p>`;
   },
   mirror() { body.innerHTML = `<h2>Mirror, mirror</h2><p class="big-hand">${esc(CONFIG.mirrorMessage)}</p>`; },
   teddy() {
     state.hugs++; saveState(); burstHearts(6, ["♥", "☁️", "🩵"]);
+    spaces.bedroom.triggerCinnaHug();
     body.innerHTML = `<h2>Cinnamoroll hug!</h2>
       <p class="big-hand pop-in">${state.hugs === 1 ? "You hugged Cinnamoroll. That hug was from me." : `That’s ${state.hugs} Cinnamoroll hugs saved up. Every single one is from me.`}</p>
-      <button class="pill-btn" id="hugAgain" type="button">Hug Cinnamoroll again ☁️</button>`;
+      <div class="btn-row">
+        <button class="pill-btn" id="hugAgain" type="button">Hug Cinnamoroll again ☁️</button>
+        <button class="pill-btn ghost" id="watchCinna" type="button">Watch ears flap 🩵</button>
+      </div>`;
     document.getElementById("hugAgain").onclick = () => { play("chime"); PANELS.teddy(); };
+    document.getElementById("watchCinna").onclick = () => {
+      state.hugs++; saveState(); play("chime");
+      spaces.bedroom.triggerCinnaHug();
+      panel.close();
+      toast("Cinnamoroll is flapping happily! ☁️");
+    };
   },
   bed() { body.innerHTML = `<h2>Sweet dreams</h2><p class="big-hand">${esc(pick(CONFIG.goodnights))}</p>`; },
   diary() {
@@ -1173,8 +1464,29 @@ const PANELS = {
                     : days >= 60 ? ["Stage 3: First rosebud 🌸", "A rosebud opened up — blooming right alongside us."]
                     : days >= 14 ? ["Stage 2: Growing leafy 🌿", "New leaves are unfolding every week we’re together."]
                     : ["Stage 1: Fresh little sprout 🌱", "Just planted on the sunny sill — watch it grow as our days add up."];
-    body.innerHTML = `<h2>Our growing rose plant</h2><span class="growth-pill">${stageInfo[0]}</span>
-      <p class="big-hand pop-in" style="margin-top:0.75rem">${stageInfo[1]}</p><p class="muted">Day ${days.toLocaleString()} on the sunlit kitchen sill.</p>`;
+    const wateredToday = state.lastWateredDay === todayKey();
+    body.innerHTML = `<h2>Our growing rose plant</h2>
+      <div><span class="growth-pill">${stageInfo[0]}</span>
+      ${state.waterCount > 0 ? `<span class="streak-pill">💧 ${state.waterCount} watering${state.waterCount === 1 ? "" : "s"}${state.waterStreak > 0 ? ` · ${state.waterStreak}-day streak` : ""}</span>` : ""}</div>
+      <p class="big-hand pop-in" style="margin-top:0.75rem">${stageInfo[1]}</p>
+      <p class="muted">Day ${days.toLocaleString()} on the sunlit kitchen sill.${wateredToday ? " Already watered today — still loves extra droplets!" : ""}</p>
+      <div class="btn-row">
+        <button class="pill-btn" id="waterRoseBtn" type="button">Water our rose 💧</button>
+      </div>`;
+    document.getElementById("waterRoseBtn").onclick = () => {
+      const today = todayKey(), yesterday = todayKey(-1);
+      if (state.lastWateredDay !== today) {
+        state.waterStreak = state.lastWateredDay === yesterday ? state.waterStreak + 1 : 1;
+        state.lastWateredDay = today;
+      }
+      state.waterCount++;
+      saveState();
+      play("water");
+      burstHearts(7, ["💧", "🌹", "✨"]);
+      spaces.kitchen.triggerWaterPlant();
+      panel.close();
+      toast(`Watered our rose! 💧 (${state.waterStreak}-day streak)`);
+    };
   },
   menu() {
     const render = choice => {
@@ -1235,7 +1547,7 @@ const PANELS = {
   }
 };
 
-const SPOT_SOUNDS = { cat: "purr", letters: "rustle", diary: "rustle", lamp: "click", pond: "splash", tea: "kettle", flowers: "sparkle", plant: "sparkle" };
+const SPOT_SOUNDS = { cat: "purr", letters: "rustle", mailbox: "rustle", diary: "rustle", lamp: "click", pond: "splash", tea: "kettle", flowers: "sparkle", plant: "sparkle" };
 
 function checkSecret() {
   const foundCount = state.found.filter(id => ALL_DISCOVERABLE.includes(id)).length;
@@ -1247,6 +1559,7 @@ function checkSecret() {
 
 function openSpot(id) {
   audio();
+  clearHover();
   if (!state.found.includes(id)) { state.found.push(id); saveState(); syncTrackerUI(); }
   play(SPOT_SOUNDS[id] || "chime");
   if (id === "lamp") {
@@ -1261,7 +1574,7 @@ function openSpot(id) {
 /* ===========================================================
    9. HUD CONTROLS & RENDER LOOP
    =========================================================== */
-document.querySelectorAll(".room-tab").forEach(tab => tab.onclick = () => { audio(); switchSpace(tab.dataset.space); });
+document.querySelectorAll(".room-tab").forEach(tab => tab.onclick = () => { audio(); syncRainAudio(); switchSpace(tab.dataset.space); });
 document.getElementById("trackerBtn").onclick = () => { audio(); play("chime"); PANELS.map(); panel.showModal(); };
 document.getElementById("resetCamBtn").onclick = () => {
   play("click");
@@ -1275,18 +1588,37 @@ document.getElementById("todBtn").onclick = () => {
   saveState(); play("click"); updateLighting();
   toast({ auto: "Lighting: Real time", day: "Lighting: Sunny day", sunset: "Lighting: Golden sunset", night: "Lighting: Starry night" }[state.todOverride]);
 };
+const weatherCycle = ["clear", "rain", "snow"];
+document.getElementById("weatherBtn").onclick = () => {
+  audio();
+  state.weather = weatherCycle[(weatherCycle.indexOf(state.weather) + 1) % weatherCycle.length];
+  saveState(); play("click"); updateWeather();
+  toast({ clear: "Weather: Clear skies", rain: "Weather: Cozy rain 🌧️", snow: "Weather: Soft snowfall ❄️" }[state.weather]);
+};
 document.getElementById("musicBtn").onclick = () => {
   audio(); state.musicOn = !state.musicOn; saveState();
   document.getElementById("musicBtn").setAttribute("aria-pressed", state.musicOn);
   if (state.musicOn && activeSpaceKey !== "garden") startMusicPlayback(); else stopMusicPlayback();
 };
 document.getElementById("soundBtn").onclick = () => {
+  audio();
   state.soundsOn = !state.soundsOn; saveState();
   document.getElementById("soundBtn").setAttribute("aria-pressed", state.soundsOn);
+  syncRainAudio();
 };
 document.getElementById("closePanel").onclick = () => panel.close();
 panel.addEventListener("click", e => { if (e.target === panel) panel.close(); });
-panel.addEventListener("close", checkSecret);
+panel.addEventListener("close", () => {
+  body.innerHTML = "";
+  if (radioPausedMusic) {
+    radioPausedMusic = false;
+    if (state.musicOn && activeSpaceKey !== "garden") startMusicPlayback();
+  }
+  checkSecret();
+});
+window.addEventListener("pointerdown", () => {
+  if (state.weather === "rain" && state.soundsOn) { audio(); syncRainAudio(); }
+}, { once: true });
 
 window.addEventListener("resize", () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -1301,7 +1633,8 @@ const specialMsg = detectSpecialDate();
 if (specialMsg) { const b = document.getElementById("celebrationBanner"); b.textContent = specialMsg; b.hidden = false; }
 
 syncTrackerUI();
-updateLighting();
+updateWeather();
+syncMailboxFlag();
 setInterval(updateCounter, 1000);
 setInterval(() => { if (state.todOverride === "auto") updateLighting(); }, 60000);
 
@@ -1319,6 +1652,20 @@ function animate() {
     camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
     controls.target.lerpVectors(camAnim.startTgt, camAnim.endTgt, ease);
     if (p >= 1) camAnim = null;
+  }
+
+  // Smooth 3D hover lift/pop for interactive objects
+  if (activeHoverRoots.size) {
+    const lerpRate = Math.min(1, dt * 11);
+    for (const obj of activeHoverRoots) {
+      const target = obj === hoveredRoot ? hoveredTargetScale : 1;
+      const next = obj.scale.x + (target - obj.scale.x) * lerpRate;
+      obj.scale.setScalar(next);
+      if (target === 1 && Math.abs(next - 1) < 0.001) {
+        obj.scale.setScalar(1);
+        activeHoverRoots.delete(obj);
+      }
+    }
   }
 
   controls.update();

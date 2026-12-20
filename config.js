@@ -58,9 +58,13 @@ export const CONFIG = {
     { src: "photos/memory-3.jpg", caption: "" }
   ],
 
-  // The radio. While this is empty she sees "coming soon".
-  // "link" can be a Spotify or YouTube link (optional). Example:
-  // { title: "Song name", artist: "Artist", note: "Why this song reminds me of you.", link: "" }
+  // The radio: paste any Spotify playlist, album, or track URL below to embed it directly
+  // inside the radio player (e.g. "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M").
+  // Leave "" until you're ready to personalize!
+  spotifyPlaylist: "",
+
+  // Optional individual song dedications. Any Spotify track/album/playlist link embeds right in the radio!
+  // Example: { title: "Song name", artist: "Artist", note: "Why this song reminds me of you.", link: "https://open.spotify.com/track/..." }
   songs: [],
 
   // The diary on the bedroom bookshelf: little moments from your story.

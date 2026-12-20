@@ -8,10 +8,10 @@ import {
 } from '../textures.js';
 
 function tagSpot(obj, spotId, label) {
-  obj.traverse(c => { c.userData.spotId = spotId; c.userData.label = label; });
+  obj.traverse(c => { c.userData.spotId = spotId; c.userData.label = label; c.userData.hoverRoot = obj; });
 }
 function tagNav(obj, goTo, label) {
-  obj.traverse(c => { c.userData.goTo = goTo; c.userData.label = label; });
+  obj.traverse(c => { c.userData.goTo = goTo; c.userData.label = label; c.userData.hoverRoot = obj; });
 }
 
 /* ===========================================================
@@ -83,7 +83,7 @@ function createRoomShell(palette) {
   return { root, backWall, leftWall, half, H, updateWallCutaway };
 }
 
-function createInteriorWindow(w, h, curtainColor) {
+function createInteriorWindow(w, h, curtainColor, animations) {
   const g = new THREE.Group();
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xFFFBF4, roughness: 0.55 });
   const rodMat = new THREE.MeshStandardMaterial({ color: 0x8F6044, roughness: 0.6 });
@@ -126,6 +126,67 @@ function createInteriorWindow(w, h, curtainColor) {
   hill.position.set(0, -h / 2 + 0.02, 0.035);
   g.add(hill);
 
+  // Window rain streaks & falling snow dots visible through the glass!
+  const wRainCount = 26;
+  const wRainPos = new Float32Array(wRainCount * 6);
+  const wRainDat = [];
+  for (let i = 0; i < wRainCount; i++) {
+    const rx = (Math.random() - 0.5) * (w - 0.15);
+    const ry = (Math.random() - 0.5) * (h - 0.2);
+    wRainDat.push({ x: rx, y: ry, spd: 2.2 + Math.random() * 1.4 });
+    const o = i * 6;
+    wRainPos[o] = rx; wRainPos[o + 1] = ry; wRainPos[o + 2] = 0.046;
+    wRainPos[o + 3] = rx - 0.04; wRainPos[o + 4] = ry - 0.18; wRainPos[o + 5] = 0.046;
+  }
+  const wRainGeo = new THREE.BufferGeometry();
+  wRainGeo.setAttribute('position', new THREE.BufferAttribute(wRainPos, 3));
+  const wRain = new THREE.LineSegments(wRainGeo, new THREE.LineBasicMaterial({ color: 0xD6ECFF, transparent: true, opacity: 0.72 }));
+  wRain.visible = false;
+  g.add(wRain);
+
+  const wSnowCount = 28;
+  const wSnowPos = new Float32Array(wSnowCount * 3);
+  const wSnowDat = [];
+  for (let i = 0; i < wSnowCount; i++) {
+    const sx = (Math.random() - 0.5) * (w - 0.14);
+    const sy = (Math.random() - 0.5) * (h - 0.14);
+    wSnowDat.push({ x: sx, y: sy, spd: 0.38 + Math.random() * 0.3, ph: Math.random() * 6 });
+    wSnowPos[i * 3] = sx; wSnowPos[i * 3 + 1] = sy; wSnowPos[i * 3 + 2] = 0.046;
+  }
+  const wSnowGeo = new THREE.BufferGeometry();
+  wSnowGeo.setAttribute('position', new THREE.BufferAttribute(wSnowPos, 3));
+  const wSnow = new THREE.Points(wSnowGeo, new THREE.PointsMaterial({ color: 0xFFFFFF, size: 0.065, transparent: true, opacity: 0.88 }));
+  wSnow.visible = false;
+  g.add(wSnow);
+
+  if (animations) {
+    animations.push((t, dt) => {
+      if (wRain.visible) {
+        const arr = wRainGeo.attributes.position.array;
+        for (let i = 0; i < wRainCount; i++) {
+          const d = wRainDat[i];
+          d.y -= d.spd * dt;
+          if (d.y < -h / 2 + 0.18) { d.y = h / 2 - 0.05; d.x = (Math.random() - 0.5) * (w - 0.15); }
+          const o = i * 6;
+          arr[o] = d.x; arr[o + 1] = d.y;
+          arr[o + 3] = d.x - 0.04; arr[o + 4] = d.y - 0.18;
+        }
+        wRainGeo.attributes.position.needsUpdate = true;
+      }
+      if (wSnow.visible) {
+        const arr = wSnowGeo.attributes.position.array;
+        for (let i = 0; i < wSnowCount; i++) {
+          const d = wSnowDat[i];
+          d.y -= d.spd * dt;
+          if (d.y < -h / 2 + 0.06) { d.y = h / 2 - 0.06; d.x = (Math.random() - 0.5) * (w - 0.14); }
+          arr[i * 3] = d.x + Math.sin(t * 1.4 + d.ph) * 0.05;
+          arr[i * 3 + 1] = d.y;
+        }
+        wSnowGeo.attributes.position.needsUpdate = true;
+      }
+    });
+  }
+
   // Mullions
   const mV = new THREE.Mesh(new THREE.BoxGeometry(0.065, h, 0.05), trimMat);
   mV.position.z = 0.06; g.add(mV);
@@ -148,15 +209,22 @@ function createInteriorWindow(w, h, curtainColor) {
     g.add(cPanel);
   });
 
-  function setTimeOfDay(tod) {
-    const night = tod === 'night', sunset = tod === 'sunset';
-    skyMat.color.setHex(night ? 0x24224A : sunset ? 0xF3AE86 : 0xB8DFEE);
+  let curTod = 'day', curWeather = 'clear';
+  function syncWindow() {
+    const night = curTod === 'night', sunset = curTod === 'sunset';
+    const rainy = curWeather === 'rain';
+    skyMat.color.setHex(night ? 0x24224A : rainy ? 0x8BA3B5 : sunset ? 0xF3AE86 : 0xB8DFEE);
     orbMat.color.setHex(night ? 0xFFF7D6 : sunset ? 0xF07962 : 0xFFE58A);
-    hillMat.color.setHex(night ? 0x324A47 : sunset ? 0x69886E : 0x7EB486);
-    stars.visible = night;
+    orb.visible = !rainy;
+    hillMat.color.setHex(night ? 0x324A47 : curWeather === 'snow' ? 0xDCE8EE : sunset ? 0x69886E : 0x7EB486);
+    stars.visible = night && !rainy;
+    wRain.visible = rainy;
+    wSnow.visible = curWeather === 'snow';
   }
+  function setTimeOfDay(tod) { curTod = tod; syncWindow(); }
+  function setWeather(mode) { curWeather = mode; syncWindow(); }
 
-  return { group: g, setTimeOfDay };
+  return { group: g, setTimeOfDay, setWeather };
 }
 
 function createArchedDoorway(label, interiorHex = 0x8F6D7A) {
@@ -260,7 +328,7 @@ export function buildLivingRoom(CONFIG) {
   tagSpot(noteGroup, 'note', 'Today’s sticky note');
   hotspots.push({ id: 'note', label: 'Today’s note', worldPos: new THREE.Vector3(-half + 0.3, 3.4, -2.55), anchor: leftWall });
 
-  const win = createInteriorWindow(2.2, 1.85, 0xC96A7C);
+  const win = createInteriorWindow(2.2, 1.85, 0xC96A7C, animations);
   win.group.position.set(-half + 0.02, 2.75, -0.35);
   win.group.rotation.y = Math.PI / 2;
   leftWall.add(win.group);
@@ -500,7 +568,7 @@ export function buildLivingRoom(CONFIG) {
   tagSpot(tableGroup, 'letters', 'Letters on the table');
   hotspots.push({ id: 'letters', label: 'Letters for you', worldPos: new THREE.Vector3(0.1, 1.62, 0.3) });
 
-  // ---- Sleeping 3D Cat Mochi (curled up & breathing!) ----
+  // ---- Sleeping 3D Cat Mochi (curled up, breathing + perks up & wags tail when petted!) ----
   const catGroup = new THREE.Group();
   catGroup.position.set(2.15, 0.04, 2.05);
   catGroup.rotation.y = -0.55;
@@ -516,34 +584,110 @@ export function buildLivingRoom(CONFIG) {
   belly.scale.set(1.15, 0.55, 0.85);
   belly.position.set(0.05, 0.18, 0.14); catGroup.add(belly);
 
+  // Head pivot (tilts up happily when petted!)
+  const headPivot = new THREE.Group();
+  headPivot.position.set(-0.48, 0.29, 0.18);
   const catHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 14), catMat);
-  catHead.position.set(-0.48, 0.29, 0.18); catHead.castShadow = true; catGroup.add(catHead);
+  catHead.castShadow = true; headPivot.add(catHead);
   [-0.14, 0.14].forEach((ez, idx) => {
     const ear = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 4), catMat);
-    ear.position.set(-0.52, 0.55, 0.18 + ez);
+    ear.position.set(-0.04, 0.26, ez);
     ear.rotation.set(idx ? 0.2 : -0.2, 0.3, 0.18);
-    catGroup.add(ear);
+    headPivot.add(ear);
     const inEar = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.13, 4), catPink);
-    inEar.position.set(-0.5, 0.53, 0.18 + ez);
+    inEar.position.set(-0.02, 0.24, ez);
     inEar.rotation.copy(ear.rotation);
-    catGroup.add(inEar);
+    headPivot.add(inEar);
   });
-  // Curled tail hugging body
+  catGroup.add(headPivot);
+
+  // Curled tail pivot (wags happily when petted!)
+  const tailPivot = new THREE.Group();
+  tailPivot.position.set(0.45, 0.14, 0.0);
   const tailCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.45, 0.14, 0.0),
-    new THREE.Vector3(0.68, 0.12, 0.36),
-    new THREE.Vector3(0.25, 0.11, 0.55),
-    new THREE.Vector3(-0.22, 0.11, 0.48)
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0.23, -0.02, 0.36),
+    new THREE.Vector3(-0.2, -0.03, 0.55),
+    new THREE.Vector3(-0.67, -0.03, 0.48)
   ]);
   const tail = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 20, 0.085, 8, false), catMat);
-  tail.castShadow = true; catGroup.add(tail);
+  tail.castShadow = true; tailPivot.add(tail);
+  catGroup.add(tailPivot);
 
-  animations.push((t) => {
-    catBody.scale.y = 0.65 + Math.sin(t * 1.8) * 0.045;
+  // Tiny 3D floating hearts rising from Mochi when petted!
+  const mochiHearts = [];
+  const mhGeo = createHeartGeometry(0.085);
+  const mhMat = new THREE.MeshStandardMaterial({ color: 0xE67E96, emissive: 0xC85B6E, emissiveIntensity: 0.3, roughness: 0.4 });
+  for (let i = 0; i < 3; i++) {
+    const h = new THREE.Mesh(mhGeo, mhMat);
+    h.visible = false;
+    catGroup.add(h);
+    mochiHearts.push({ mesh: h, age: 10, phase: i * 0.22 });
+  }
+
+  let mochiPetTimer = 0;
+  function triggerMochiPet() {
+    mochiPetTimer = 3.2;
+    mochiHearts.forEach((h, i) => { h.age = -i * 0.22; });
+  }
+
+  animations.push((t, dt) => {
+    if (mochiPetTimer > 0) {
+      mochiPetTimer = Math.max(0, mochiPetTimer - dt);
+      const env = Math.sin(Math.min(1, mochiPetTimer / 3.2) * Math.PI);
+      catBody.scale.y = 0.65 + env * 0.11 + Math.sin(t * 7) * 0.02;
+      headPivot.position.y = 0.29 + env * 0.12;
+      headPivot.rotation.z = -env * 0.28 + Math.sin(t * 6) * 0.06;
+      tailPivot.rotation.y = Math.sin(t * 14) * 0.22 * env;
+      tailPivot.rotation.z = env * 0.18;
+    } else {
+      catBody.scale.y = 0.65 + Math.sin(t * 1.8) * 0.045;
+      headPivot.position.y += (0.29 - headPivot.position.y) * Math.min(1, dt * 5);
+      headPivot.rotation.z *= Math.max(0, 1 - dt * 5);
+      tailPivot.rotation.y *= Math.max(0, 1 - dt * 5);
+      tailPivot.rotation.z *= Math.max(0, 1 - dt * 5);
+    }
+    mochiHearts.forEach((h, i) => {
+      if (h.age < 1.35) {
+        h.age += dt;
+        if (h.age >= 0 && h.age < 1.35) {
+          const p = h.age / 1.35;
+          h.mesh.visible = true;
+          h.mesh.position.set(-0.35 + (i - 1) * 0.22 + Math.sin(p * 6) * 0.06, 0.72 + p * 0.85, 0.18);
+          h.mesh.rotation.y = t * 2.5 + i;
+          h.mesh.scale.setScalar(Math.sin(p * Math.PI) * 1.15);
+        } else {
+          h.mesh.visible = false;
+        }
+      } else {
+        h.mesh.visible = false;
+      }
+    });
   });
+
   root.add(catGroup);
   tagSpot(catGroup, 'cat', `Pet ${CONFIG.catName}`);
   hotspots.push({ id: 'cat', label: `Pet ${CONFIG.catName}`, worldPos: new THREE.Vector3(2.15, 0.92, 2.05) });
+
+  // Lived-in Mochi corner: pastel ceramic cat bowl & pink yarn ball!
+  const bowlGroup = new THREE.Group();
+  bowlGroup.position.set(3.25, 0, 1.35);
+  const bowlOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.14, 18), new THREE.MeshStandardMaterial({ color: 0x9BC7E3, roughness: 0.25 }));
+  bowlOuter.position.y = 0.07; bowlOuter.castShadow = true; bowlGroup.add(bowlOuter);
+  const kibble = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.04, 14), new THREE.MeshStandardMaterial({ color: 0x8A5D42, roughness: 0.9 }));
+  kibble.position.y = 0.125; bowlGroup.add(kibble);
+  root.add(bowlGroup);
+
+  const yarnBall = new THREE.Group();
+  yarnBall.position.set(1.25, 0.16, 2.75);
+  const yarnMat = new THREE.MeshStandardMaterial({ color: 0xF2A6B8, roughness: 0.92 });
+  const ySphere = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), yarnMat);
+  ySphere.castShadow = true; yarnBall.add(ySphere);
+  [0, 0.9, 1.8].forEach(r => {
+    const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.02, 6, 18), yarnMat);
+    wrap.rotation.set(r, r * 0.7, 0); yarnBall.add(wrap);
+  });
+  root.add(yarnBall);
 
   // ---- Hanging Linen Pendant Lamp ----
   const lampGroup = new THREE.Group();
@@ -576,7 +720,9 @@ export function buildLivingRoom(CONFIG) {
     hotspots,
     cameraPreset: { pos: new THREE.Vector3(8.6, 6.8, 8.8), target: new THREE.Vector3(0, 1.5, 0) },
     update(t, dt, cam) { shell.updateWallCutaway(cam); animations.forEach(fn => fn(t, dt)); },
-    setTimeOfDay
+    setTimeOfDay,
+    setWeather(mode) { win.setWeather(mode); },
+    triggerMochiPet
   };
 }
 
@@ -600,7 +746,7 @@ export function buildBedroom(CONFIG) {
   const matBrass = new THREE.MeshStandardMaterial({ color: 0xDFB75E, metalness: 0.78, roughness: 0.22 });
 
   // ---- Left Wall: Interactive Window, Oval Brass Mirror, Doorway Back ----
-  const win = createInteriorWindow(2.05, 1.8, 0x9C7CB2);
+  const win = createInteriorWindow(2.05, 1.8, 0x9C7CB2, animations);
   win.group.position.set(-half + 0.02, 2.8, -1.75);
   win.group.rotation.y = Math.PI / 2;
   leftWall.add(win.group);
@@ -815,11 +961,25 @@ export function buildBedroom(CONFIG) {
   cinnaHeart.position.set(0, 0.27, 0.26);
   cinna.add(cinnaHeart);
 
-  animations.push((t) => {
-    cTorso.scale.y = 0.96 + Math.sin(t * 2.1) * 0.03;
-    earPivots.forEach(({ pivot, side }) => {
-      pivot.rotation.z = Math.sin(t * 2.1) * 0.055 * side;
-    });
+  let cinnaHugTimer = 0;
+  function triggerCinnaHug() { cinnaHugTimer = 2.4; }
+
+  animations.push((t, dt) => {
+    if (cinnaHugTimer > 0) {
+      cinnaHugTimer = Math.max(0, cinnaHugTimer - dt);
+      const env = Math.sin(Math.min(1, cinnaHugTimer / 2.4) * Math.PI);
+      cinna.position.y = 1.24 + Math.abs(Math.sin(t * 10)) * 0.14 * env;
+      cTorso.scale.y = 0.96 + env * 0.08;
+      earPivots.forEach(({ pivot, side }) => {
+        pivot.rotation.z = (0.28 * env + Math.sin(t * 14) * 0.24 * env) * side;
+      });
+    } else {
+      cinna.position.y += (1.24 - cinna.position.y) * Math.min(1, dt * 6);
+      cTorso.scale.y = 0.96 + Math.sin(t * 2.1) * 0.03;
+      earPivots.forEach(({ pivot, side }) => {
+        pivot.rotation.z = Math.sin(t * 2.1) * 0.055 * side;
+      });
+    }
   });
 
   root.add(cinna);
@@ -908,7 +1068,9 @@ export function buildBedroom(CONFIG) {
     cameraPreset: { pos: new THREE.Vector3(8.6, 6.8, 8.8), target: new THREE.Vector3(0, 1.5, 0) },
     update(t, dt, cam) { shell.updateWallCutaway(cam); animations.forEach(fn => fn(t, dt)); },
     setTimeOfDay,
-    setLampOn
+    setWeather(mode) { win.setWeather(mode); },
+    setLampOn,
+    triggerCinnaHug
   };
 }
 
@@ -934,7 +1096,7 @@ export function buildKitchen(CONFIG) {
   const matBrass = new THREE.MeshStandardMaterial({ color: 0xE5BC64, metalness: 0.75, roughness: 0.25 });
 
   // ---- Left Wall: Sunny Window + Growing 3D Rose Plant + Doorway Back ----
-  const win = createInteriorWindow(2.3, 1.8, 0xD48768);
+  const win = createInteriorWindow(2.3, 1.8, 0xD48768, animations);
   win.group.position.set(-half + 0.02, 2.85, -1.25);
   win.group.rotation.y = Math.PI / 2;
   leftWall.add(win.group);
@@ -988,7 +1150,55 @@ export function buildKitchen(CONFIG) {
     }
   }
   plantGroup.add(foliage);
-  animations.push(t => { foliage.rotation.y = Math.sin(t * 1.1) * 0.06; });
+
+  // Sparkling 3D watering droplets for live Water the Rose Plant reaction!
+  const dropGeo = new THREE.SphereGeometry(0.024, 8, 6);
+  const dropMat = new THREE.MeshStandardMaterial({
+    color: 0x9AD8F8, emissive: 0x62B8EE, emissiveIntensity: 0.45, roughness: 0.15, transparent: true, opacity: 0.9
+  });
+  const waterDrops = [];
+  for (let i = 0; i < 14; i++) {
+    const dm = new THREE.Mesh(dropGeo, dropMat);
+    dm.scale.set(0.85, 1.45, 0.85);
+    dm.visible = false;
+    plantGroup.add(dm);
+    const angle = (i / 14) * Math.PI * 2 + (i % 3) * 0.35;
+    const rad = 0.04 + (i % 4) * 0.045;
+    waterDrops.push({
+      mesh: dm,
+      ox: Math.cos(angle) * rad,
+      oz: Math.sin(angle) * rad,
+      startY: 0.85 + (i % 5) * 0.09,
+      speed: 0.95 + (i % 3) * 0.25
+    });
+  }
+  let waterTimer = 0;
+  function triggerWaterPlant() {
+    waterTimer = 2.4;
+    waterDrops.forEach(d => {
+      d.mesh.visible = true;
+      d.mesh.position.set(d.ox, d.startY, d.oz);
+    });
+  }
+  animations.push((t, dt) => {
+    foliage.rotation.y = Math.sin(t * 1.1) * 0.06;
+    if (waterTimer > 0) {
+      waterTimer = Math.max(0, waterTimer - dt);
+      const bounce = 1 + Math.sin(waterTimer * 13) * 0.11 * Math.min(1, waterTimer);
+      foliage.scale.setScalar(bounce);
+      waterDrops.forEach(d => {
+        d.mesh.position.y -= dt * d.speed;
+        if (d.mesh.position.y < 0.34) {
+          if (waterTimer > 0.45) d.mesh.position.y = d.startY;
+          else d.mesh.visible = false;
+        }
+      });
+      if (waterTimer <= 0) {
+        foliage.scale.setScalar(1);
+        waterDrops.forEach(d => { d.mesh.visible = false; });
+      }
+    }
+  });
   leftWall.add(plantGroup);
   tagSpot(plantGroup, 'plant', 'Our growing rose plant');
   hotspots.push({ id: 'plant', label: 'Growing rose plant', worldPos: new THREE.Vector3(-half + 0.45, 2.48, -1.25), anchor: leftWall });
@@ -999,7 +1209,7 @@ export function buildKitchen(CONFIG) {
   leftWall.add(livingDoor);
   tagNav(livingDoor, 'living', 'Back to living room');
 
-  // ---- Back Wall: Subway Tile Backsplash, Spice Shelf & Chalkboard Menu ----
+  // ---- Back Wall: Subway Tile Backsplash, Spice Shelf, Hanging Copper Pans & Chalkboard Menu ----
   const splash = new THREE.Mesh(
     new THREE.PlaneGeometry(4.5, 1.18),
     new THREE.MeshStandardMaterial({ map: tileTex.map, bumpMap: tileTex.bumpMap, bumpScale: 0.025, roughness: 0.35 })
@@ -1016,6 +1226,34 @@ export function buildKitchen(CONFIG) {
     const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.05, 14), matDarkWood);
     lid.position.set(cx, 3.0 + ch + 0.025, -half + 0.24); backWall.add(lid);
   });
+
+  // Lived-in micro-detail: Hanging copper pan rack below the spice shelf!
+  const matIron = new THREE.MeshStandardMaterial({ color: 0x3D3534, metalness: 0.7, roughness: 0.4 });
+  const matCopper = new THREE.MeshStandardMaterial({ color: 0xD47B52, metalness: 0.82, roughness: 0.24 });
+  const matSteel = new THREE.MeshStandardMaterial({ color: 0xDCE1E5, metalness: 0.78, roughness: 0.26 });
+  const panRack = new THREE.Group();
+  panRack.position.set(-2.05, 2.66, -half + 0.1);
+  const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.65, 8), matIron);
+  rail.rotation.z = Math.PI / 2; panRack.add(rail);
+  [-0.78, 0.78].forEach(bx => {
+    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 8), matIron);
+    br.rotation.x = Math.PI / 2; br.position.set(bx, 0, -0.045); panRack.add(br);
+  });
+  [[-0.5, 0.21, 0.26], [0, 0.17, 0.22], [0.46, 0.135, 0.18]].forEach(([px, pr, hLen]) => {
+    const pGroup = new THREE.Group();
+    pGroup.position.set(px, -0.02, 0.01);
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.008, 6, 12, Math.PI * 1.4), matIron);
+    pGroup.add(hook);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, hLen, 8), matBrass);
+    handle.position.set(0, -hLen / 2 - 0.02, 0); pGroup.add(handle);
+    const pan = new THREE.Mesh(new THREE.CylinderGeometry(pr, pr * 0.88, 0.065, 18), matCopper);
+    pan.rotation.x = Math.PI / 2;
+    pan.position.set(0, -hLen - pr - 0.01, 0.015); pan.castShadow = true; pGroup.add(pan);
+    const inner = new THREE.Mesh(new THREE.CircleGeometry(pr * 0.84, 16), matSteel);
+    inner.position.set(0, -hLen - pr - 0.01, 0.05); pGroup.add(inner);
+    panRack.add(pGroup);
+  });
+  backWall.add(panRack);
 
   // 3D Chalkboard Menu ("What should we eat?")
   const menuGroup = new THREE.Group();
@@ -1042,6 +1280,27 @@ export function buildKitchen(CONFIG) {
     pull.position.set(dx, 0.96, 0.75); counter.add(pull);
   });
   root.add(counter);
+
+  // Lived-in micro-detail: Wooden fruit bowl with apples & oranges on the marble counter!
+  const fruitBowl = new THREE.Group();
+  fruitBowl.position.set(-2.52, 1.5, -3.35);
+  const bowlShell = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 18, 12, 0, Math.PI * 2, Math.PI * 0.52, Math.PI * 0.48),
+    new THREE.MeshStandardMaterial({ color: 0x9C6B49, roughness: 0.58, side: THREE.DoubleSide })
+  );
+  bowlShell.scale.set(1, 0.68, 1); bowlShell.position.y = 0.22; bowlShell.castShadow = true; fruitBowl.add(bowlShell);
+  const fGeo = new THREE.SphereGeometry(0.095, 12, 10);
+  const appleRed = new THREE.MeshStandardMaterial({ color: 0xD24A4E, roughness: 0.28 });
+  const orangeMat = new THREE.MeshStandardMaterial({ color: 0xF08C34, roughness: 0.48 });
+  const pearGreen = new THREE.MeshStandardMaterial({ color: 0xA4BE62, roughness: 0.42 });
+  [
+    [-0.12, 0.17, 0.06, appleRed], [0.11, 0.17, 0.08, orangeMat],
+    [0.01, 0.17, -0.11, pearGreen], [-0.04, 0.25, 0.02, appleRed], [0.12, 0.23, -0.04, orangeMat]
+  ].forEach(([fx, fy, fz, mat]) => {
+    const fr = new THREE.Mesh(fGeo, mat);
+    fr.position.set(fx, fy, fz); fr.castShadow = true; fruitBowl.add(fr);
+  });
+  root.add(fruitBowl);
 
   // Stovetop + Sculpted Enamel Kettle (Interactive!)
   const kettleGroup = new THREE.Group();
@@ -1116,6 +1375,32 @@ export function buildKitchen(CONFIG) {
   bVase.position.set(0, 1.42, -0.05); bistro.add(bVase);
   const vr = build3DRose(0xE88296, 0.85); vr.position.set(-0.06, 1.62, -0.05); bistro.add(vr);
   const vd = build3DDaisy(0xFFFDF6, 0xF2C45A, 0.9); vd.position.set(0.08, 1.6, -0.02); bistro.add(vd);
+
+  // Cute Cinnamoroll cloud mug easter egg on the breakfast table!
+  const cMug = new THREE.Group();
+  cMug.position.set(0.24, 1.275, 0.52);
+  cMug.rotation.y = 0.35;
+  const mugBlue = new THREE.MeshStandardMaterial({ color: 0xB9E0F8, roughness: 0.22 });
+  const mugWhite = new THREE.MeshStandardMaterial({ color: 0xFFFDFA, roughness: 0.25 });
+  const mugCup = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.1, 0.18, 18), mugBlue);
+  mugCup.position.y = 0.09; mugCup.castShadow = true; cMug.add(mugCup);
+  const mugCocoa = new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), new THREE.MeshStandardMaterial({ color: 0x7A4E3A, roughness: 0.25 }));
+  mugCocoa.rotation.x = -Math.PI / 2; mugCocoa.position.y = 0.172; cMug.add(mugCocoa);
+  const mugHandle = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.016, 8, 14, Math.PI), mugBlue);
+  mugHandle.rotation.z = -Math.PI / 2; mugHandle.position.set(0.11, 0.095, 0); cMug.add(mugHandle);
+  // Sculpted white Cinnamoroll face & floppy ears wrapping the front of the mug
+  const mFace = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 10), mugWhite);
+  mFace.scale.set(1.15, 0.82, 0.45); mFace.position.set(0, 0.095, 0.095); cMug.add(mFace);
+  [-1, 1].forEach(s => {
+    const mEar = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), mugWhite);
+    mEar.scale.set(1.45, 0.52, 0.36); mEar.position.set(s * 0.115, 0.088, 0.075); mEar.rotation.z = -s * 0.32; mEar.rotation.y = -s * 0.35;
+    cMug.add(mEar);
+    const mEye = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 6), new THREE.MeshStandardMaterial({ color: 0x5CA9E6, roughness: 0.15 }));
+    mEye.position.set(s * 0.032, 0.102, 0.125); cMug.add(mEye);
+    const mBlush = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), new THREE.MeshStandardMaterial({ color: 0xF8A6B8, roughness: 0.6 }));
+    mBlush.scale.set(1.3, 0.75, 0.5); mBlush.position.set(s * 0.048, 0.082, 0.122); cMug.add(mBlush);
+  });
+  bistro.add(cMug);
   root.add(bistro);
 
   // ---- Terracotta Kitchen Pendant Lamp ----
@@ -1148,6 +1433,8 @@ export function buildKitchen(CONFIG) {
     hotspots,
     cameraPreset: { pos: new THREE.Vector3(8.6, 6.8, 8.8), target: new THREE.Vector3(0, 1.5, 0) },
     update(t, dt, cam) { shell.updateWallCutaway(cam); animations.forEach(fn => fn(t, dt)); },
-    setTimeOfDay
+    setTimeOfDay,
+    setWeather(mode) { win.setWeather(mode); },
+    triggerWaterPlant
   };
 }

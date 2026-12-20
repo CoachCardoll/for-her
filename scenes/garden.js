@@ -10,6 +10,7 @@ function tagInteractive(obj, spotId, label) {
   obj.traverse(child => {
     child.userData.spotId = spotId;
     child.userData.label = label;
+    child.userData.hoverRoot = obj;
   });
 }
 
@@ -793,19 +794,121 @@ export function buildGardenScene(CONFIG) {
   tagInteractive(pondGroup, 'pond', 'Wishing koi pond');
   hotspots.push({ id: 'pond', label: 'Wishing koi pond', worldPos: new THREE.Vector3(3.85, 0.95, 2.95) });
 
-  // Animate water ripples, lily pads & koi fish!
-  animations.push((t) => {
-    waterBump.offset.set(t * 0.03, t * 0.02);
+  // Live 3D Koi Feeding pellets & splash rings!
+  const pelletGeo = new THREE.SphereGeometry(0.042, 6, 5);
+  const pelletMat = new THREE.MeshStandardMaterial({ color: 0xE6B566, roughness: 0.7 });
+  const pellets = [];
+  for (let i = 0; i < 6; i++) {
+    const pm = new THREE.Mesh(pelletGeo, pelletMat);
+    pm.visible = false;
+    pondGroup.add(pm);
+    pellets.push({ mesh: pm, x: 0, z: 0, life: 0 });
+  }
+  const rippleRings = [];
+  const ringGeo = new THREE.RingGeometry(0.06, 0.095, 20);
+  for (let i = 0; i < 4; i++) {
+    const rm = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0, side: THREE.DoubleSide }));
+    rm.rotation.x = -Math.PI / 2;
+    rm.position.y = 0.09;
+    pondGroup.add(rm);
+    rippleRings.push({ mesh: rm, age: 10, maxAge: 1.4 });
+  }
+
+  let feedTimer = 0;
+  let feedTarget = new THREE.Vector2(0, 0);
+  let weatherMode = 'clear';
+
+  function spawnRipple(x, z) {
+    const slot = rippleRings.find(r => r.age >= r.maxAge) || rippleRings[0];
+    slot.mesh.position.set(x, 0.092, z);
+    slot.age = 0;
+  }
+
+  function triggerKoiFeed() {
+    feedTimer = 5.6;
+    feedTarget.set((Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.65);
+    pellets.forEach((p, idx) => {
+      const a = (idx / pellets.length) * Math.PI * 2;
+      const r = 0.14 + Math.random() * 0.28;
+      p.x = feedTarget.x + Math.cos(a) * r;
+      p.z = feedTarget.y + Math.sin(a) * r;
+      p.life = 2.4 + idx * 0.48;
+      p.mesh.position.set(p.x, 0.095, p.z);
+      p.mesh.scale.setScalar(1);
+      p.mesh.visible = true;
+    });
+    spawnRipple(feedTarget.x, feedTarget.y);
+  }
+
+  // Initialize koi positions cleanly
+  koiList.forEach(k => {
+    k.curX = Math.cos(k.phase) * k.rx;
+    k.curZ = Math.sin(k.phase * 1.5) * k.rz * 0.82;
+    k.group.position.set(k.curX, 0.055, k.curZ);
+  });
+
+  // Animate water ripples, lily pads, rain splashes & feeding koi fish!
+  let rainRippleAcc = 0;
+  animations.push((t, dt) => {
+    const rippleSpd = weatherMode === 'rain' ? 2.6 : 1.0;
+    waterBump.offset.x += dt * 0.03 * rippleSpd;
+    waterBump.offset.y += dt * 0.02 * rippleSpd;
+    if (weatherMode === 'rain') {
+      rainRippleAcc += dt;
+      if (rainRippleAcc > 0.35) {
+        rainRippleAcc = 0;
+        spawnRipple((Math.random() - 0.5) * 2.8, (Math.random() - 0.5) * 2.2);
+      }
+    }
     lilyPads.forEach(lp => { lp.mesh.position.y = lp.baseY + Math.sin(t * 1.4 + lp.phase) * 0.008; });
-    koiList.forEach(k => {
-      const ang = t * k.speed + k.phase;
-      const nx = Math.cos(ang) * k.rx;
-      const nz = Math.sin(ang * 1.5) * k.rz * 0.82;
-      const dx = -Math.sin(ang) * k.rx * k.speed;
-      const dz = Math.cos(ang * 1.5) * 1.5 * k.rz * 0.82 * k.speed;
-      k.group.position.set(nx, 0.055, nz);
-      k.group.rotation.y = Math.atan2(dx, dz);
-      k.tail.rotation.y = Math.sin(t * 7.5 + k.phase) * 0.35;
+
+    // Update expanding water rings
+    rippleRings.forEach(r => {
+      if (r.age < r.maxAge) {
+        r.age += dt;
+        const p = Math.min(1, r.age / r.maxAge);
+        r.mesh.scale.setScalar(0.8 + p * 4.2);
+        r.mesh.material.opacity = (1 - p) * 0.52;
+      } else {
+        r.mesh.material.opacity = 0;
+      }
+    });
+
+    // Update floating koi food pellets
+    if (feedTimer > 0) feedTimer = Math.max(0, feedTimer - dt);
+    pellets.forEach(p => {
+      if (p.life > 0) {
+        p.life -= dt;
+        p.mesh.position.y = 0.095 + Math.sin(t * 5 + p.x * 4) * 0.012;
+        if (p.life < 0.35) p.mesh.scale.setScalar(Math.max(0.01, p.life / 0.35));
+        if (p.life <= 0) { p.mesh.visible = false; spawnRipple(p.x, p.z); }
+      }
+    });
+
+    koiList.forEach((k, idx) => {
+      let goalX, goalZ;
+      if (feedTimer > 0) {
+        const orbitA = t * (1.8 + idx * 0.35) + idx * 2.1;
+        goalX = feedTarget.x + Math.cos(orbitA) * 0.32;
+        goalZ = feedTarget.y + Math.sin(orbitA) * 0.28;
+      } else {
+        const ang = t * k.speed + k.phase;
+        goalX = Math.cos(ang) * k.rx;
+        goalZ = Math.sin(ang * 1.5) * k.rz * 0.82;
+      }
+      const lerpAmt = Math.min(1, dt * (feedTimer > 0 ? 3.2 : 2.2));
+      const dx = goalX - k.curX, dz = goalZ - k.curZ;
+      k.curX += dx * lerpAmt;
+      k.curZ += dz * lerpAmt;
+      k.group.position.set(k.curX, feedTimer > 0 ? 0.072 : 0.055, k.curZ);
+      if (Math.hypot(dx, dz) > 0.002) {
+        const targetRot = Math.atan2(dx, dz);
+        let diff = targetRot - k.group.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        k.group.rotation.y += diff * Math.min(1, dt * 6);
+      }
+      k.tail.rotation.y = Math.sin(t * (feedTimer > 0 ? 16 : 7.5) + k.phase) * (feedTimer > 0 ? 0.48 : 0.34);
     });
   });
 
@@ -969,7 +1072,59 @@ export function buildGardenScene(CONFIG) {
   });
 
   // ---------------------------------------------------------
-  // 7. DRIFTING 3D ROSE PETALS (Day/Sunset) & FIREFLIES (Night)
+  // 6B. COZY 3D GARDEN MAILBOX (with animated red flag!)
+  // ---------------------------------------------------------
+  const mailboxGroup = new THREE.Group();
+  mailboxGroup.position.set(1.25, 0, 5.15);
+  mailboxGroup.rotation.y = -0.35;
+  const mbPost = new THREE.Mesh(new RoundedBoxGeometry(0.14, 1.05, 0.14, 2, 0.02), matDarkWood);
+  mbPost.position.y = 0.525; mbPost.castShadow = true; mailboxGroup.add(mbPost);
+  const mbArm = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.1, 0.12, 2, 0.02), matDarkWood);
+  mbArm.position.set(0, 1.02, 0); mailboxGroup.add(mbArm);
+
+  const mbBodyMat = new THREE.MeshStandardMaterial({ color: 0xF5E7DA, roughness: 0.48, metalness: 0.12 });
+  const mbTrimMat = new THREE.MeshStandardMaterial({ color: 0xC85B6E, roughness: 0.45 });
+  const mbBase = new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.24, 0.68, 2, 0.02), mbBodyMat);
+  mbBase.position.set(0, 1.18, 0); mbBase.castShadow = true; mailboxGroup.add(mbBase);
+  const mbArch = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.68, 16, 1, false, 0, Math.PI), mbBodyMat);
+  mbArch.rotation.set(Math.PI / 2, 0, Math.PI / 2);
+  mbArch.position.set(0, 1.3, 0); mbArch.castShadow = true; mailboxGroup.add(mbArch);
+  // Front door plate + tiny heart badge
+  const mbDoor = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.34, 0.04, 2, 0.02), mbTrimMat);
+  mbDoor.position.set(0, 1.24, 0.35); mailboxGroup.add(mbDoor);
+  const mbKnob = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), matBrass);
+  mbKnob.position.set(0, 1.33, 0.38); mailboxGroup.add(mbKnob);
+  const mbHeart = new THREE.Mesh(createHeartGeometry(0.085), new THREE.MeshStandardMaterial({ color: 0xFFFBF5, roughness: 0.4 }));
+  mbHeart.position.set(0, 1.2, 0.385); mailboxGroup.add(mbHeart);
+
+  // Pivoting 3D Red Mailbox Flag (flips UP when letters/special dates await!)
+  const flagPivot = new THREE.Group();
+  flagPivot.position.set(0.25, 1.22, 0.14);
+  const flagStem = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.32, 0.03), mbTrimMat);
+  flagStem.position.y = 0.16; flagPivot.add(flagStem);
+  const flagTip = new THREE.Mesh(new RoundedBoxGeometry(0.035, 0.12, 0.14, 1, 0.01), new THREE.MeshStandardMaterial({ color: 0xD9455B, roughness: 0.4 }));
+  flagTip.position.set(0, 0.28, -0.055); flagPivot.add(flagTip);
+  mailboxGroup.add(flagPivot);
+
+  // Tiny flower cluster at the base of the mailbox post
+  const mbRose = build3DRose(0xE88296, 0.72);
+  mbRose.position.set(-0.18, 0.12, 0.14);
+  mailboxGroup.add(mbRose);
+
+  let mailboxFlagUp = true;
+  let flagAngle = 0;
+  animations.push((t, dt) => {
+    const target = mailboxFlagUp ? 0 : Math.PI * 0.46;
+    flagAngle += (target - flagAngle) * Math.min(1, dt * 6);
+    flagPivot.rotation.x = flagAngle + (mailboxFlagUp ? Math.sin(t * 3.2) * 0.04 : 0);
+  });
+
+  root.add(mailboxGroup);
+  tagInteractive(mailboxGroup, 'mailbox', 'Garden mailbox');
+  hotspots.push({ id: 'mailbox', label: 'Garden mailbox', worldPos: new THREE.Vector3(1.25, 1.85, 5.15) });
+
+  // ---------------------------------------------------------
+  // 7. DRIFTING 3D PETALS, FIREFLIES, COZY RAIN & SOFT SNOW
   // ---------------------------------------------------------
   const petalsGroup = new THREE.Group();
   const petalGeo = new THREE.PlaneGeometry(0.14, 0.09);
@@ -1003,7 +1158,66 @@ export function buildGardenScene(CONFIG) {
   firefliesGroup.visible = false;
   root.add(firefliesGroup);
 
-  animations.push((t) => {
+  // Single-draw-call 3D Rain streaks (LineSegments)
+  const RAIN_COUNT = 200;
+  const rainPos = new Float32Array(RAIN_COUNT * 6);
+  const rainData = [];
+  for (let i = 0; i < RAIN_COUNT; i++) {
+    const rx = (Math.random() - 0.5) * 15;
+    const ry = Math.random() * 9.5;
+    const rz = (Math.random() - 0.5) * 15;
+    rainData.push({ x: rx, y: ry, z: rz, spd: 8.5 + Math.random() * 4.5 });
+    const o = i * 6;
+    rainPos[o] = rx; rainPos[o + 1] = ry; rainPos[o + 2] = rz;
+    rainPos[o + 3] = rx - 0.1; rainPos[o + 4] = ry - 0.55; rainPos[o + 5] = rz + 0.06;
+  }
+  const rainGeo = new THREE.BufferGeometry();
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+  const rainLines = new THREE.LineSegments(
+    rainGeo,
+    new THREE.LineBasicMaterial({ color: 0xC8DFF2, transparent: true, opacity: 0.58 })
+  );
+  rainLines.visible = false;
+  root.add(rainLines);
+
+  // Single-draw-call 3D Soft Snowflakes (Points with soft round texture)
+  const snowCanvas = document.createElement('canvas');
+  snowCanvas.width = 32; snowCanvas.height = 32;
+  const sctx = snowCanvas.getContext('2d');
+  const sg = sctx.createRadialGradient(16, 16, 2, 16, 16, 15);
+  sg.addColorStop(0, 'rgba(255,255,255,0.95)');
+  sg.addColorStop(1, 'rgba(255,255,255,0)');
+  sctx.fillStyle = sg; sctx.fillRect(0, 0, 32, 32);
+  const snowTex = new THREE.CanvasTexture(snowCanvas);
+
+  const SNOW_COUNT = 220;
+  const snowPos = new Float32Array(SNOW_COUNT * 3);
+  const snowData = [];
+  for (let i = 0; i < SNOW_COUNT; i++) {
+    const sx = (Math.random() - 0.5) * 15.5;
+    const sy = Math.random() * 9.5;
+    const sz = (Math.random() - 0.5) * 15.5;
+    snowData.push({ x: sx, y: sy, z: sz, spd: 1.0 + Math.random() * 0.9, ph: Math.random() * Math.PI * 2 });
+    snowPos[i * 3] = sx; snowPos[i * 3 + 1] = sy; snowPos[i * 3 + 2] = sz;
+  }
+  const snowGeo = new THREE.BufferGeometry();
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  const snowPoints = new THREE.Points(
+    snowGeo,
+    new THREE.PointsMaterial({ map: snowTex, size: 0.24, transparent: true, opacity: 0.9, depthWrite: false })
+  );
+  snowPoints.visible = false;
+  root.add(snowPoints);
+
+  let lastTod = 'day';
+  function syncWeatherVisuals() {
+    rainLines.visible = weatherMode === 'rain';
+    snowPoints.visible = weatherMode === 'snow';
+    petalsGroup.visible = weatherMode === 'clear' && lastTod !== 'night';
+    firefliesGroup.visible = lastTod === 'night' && weatherMode !== 'rain';
+  }
+
+  animations.push((t, dt) => {
     if (petalsGroup.visible) {
       petals.forEach(p => {
         const k = (t * p.spd + p.phase) % 1;
@@ -1021,21 +1235,51 @@ export function buildGardenScene(CONFIG) {
         f.mesh.material.opacity = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 2.2 + f.phase * 3));
       });
     }
+    if (rainLines.visible) {
+      const arr = rainGeo.attributes.position.array;
+      for (let i = 0; i < RAIN_COUNT; i++) {
+        const d = rainData[i];
+        d.y -= d.spd * dt;
+        d.x -= 0.7 * dt;
+        if (d.y < 0.1) { d.y = 8.8 + Math.random() * 1.5; d.x = (Math.random() - 0.5) * 15; d.z = (Math.random() - 0.5) * 15; }
+        const o = i * 6;
+        arr[o] = d.x; arr[o + 1] = d.y; arr[o + 2] = d.z;
+        arr[o + 3] = d.x - 0.1; arr[o + 4] = d.y - 0.55; arr[o + 5] = d.z + 0.06;
+      }
+      rainGeo.attributes.position.needsUpdate = true;
+    }
+    if (snowPoints.visible) {
+      const arr = snowGeo.attributes.position.array;
+      for (let i = 0; i < SNOW_COUNT; i++) {
+        const d = snowData[i];
+        d.y -= d.spd * dt;
+        const sx = d.x + Math.sin(t * 1.2 + d.ph) * 0.35;
+        const sz = d.z + Math.cos(t * 0.9 + d.ph) * 0.35;
+        if (d.y < 0.08) { d.y = 8.8 + Math.random() * 1.5; d.x = (Math.random() - 0.5) * 15.5; d.z = (Math.random() - 0.5) * 15.5; }
+        arr[i * 3] = sx; arr[i * 3 + 1] = d.y; arr[i * 3 + 2] = sz;
+      }
+      snowGeo.attributes.position.needsUpdate = true;
+    }
   });
 
   // ---------------------------------------------------------
-  // LIGHTING & DOOR API
+  // LIGHTING, WEATHER, MAILBOX & INTERACTION API
   // ---------------------------------------------------------
   function setTimeOfDay(tod) {
+    lastTod = tod;
     const night = tod === 'night', sunset = tod === 'sunset';
-    matWindowGlow.emissiveIntensity = night ? 1.75 : sunset ? 0.9 : 0.18;
-    matLanternGlow.emissiveIntensity = night ? 2.0 : sunset ? 1.0 : 0.22;
-    porchLight.intensity = night ? 4.4 : sunset ? 1.6 : 0;
-    gazeboLight.intensity = night ? 4.0 : sunset ? 1.5 : 0;
-    pondLight.intensity = night ? 3.4 : sunset ? 1.2 : 0;
-    waterMat.color.setHex(night ? 0x2A4F68 : sunset ? 0x7A8396 : 0x5CAEB8);
-    petalsGroup.visible = !night;
-    firefliesGroup.visible = night;
+    matWindowGlow.emissiveIntensity = night ? 1.75 : sunset ? 0.9 : (weatherMode === 'rain' ? 0.55 : 0.18);
+    matLanternGlow.emissiveIntensity = night ? 2.0 : sunset ? 1.0 : (weatherMode === 'rain' ? 0.7 : 0.22);
+    porchLight.intensity = night ? 4.4 : sunset ? 1.6 : (weatherMode === 'rain' ? 0.9 : 0);
+    gazeboLight.intensity = night ? 4.0 : sunset ? 1.5 : (weatherMode === 'rain' ? 0.8 : 0);
+    pondLight.intensity = night ? 3.4 : sunset ? 1.2 : (weatherMode === 'rain' ? 0.7 : 0);
+    waterMat.color.setHex(night ? 0x2A4F68 : sunset ? 0x7A8396 : (weatherMode === 'rain' ? 0x4C8094 : 0x5CAEB8));
+    syncWeatherVisuals();
+  }
+
+  function setWeather(mode) {
+    weatherMode = mode;
+    setTimeOfDay(lastTod);
   }
 
   return {
@@ -1044,6 +1288,9 @@ export function buildGardenScene(CONFIG) {
     cameraPreset: { pos: new THREE.Vector3(11.8, 9.6, 13.8), target: new THREE.Vector3(0, 1.3, 0.2) },
     update(t, dt) { animations.forEach(fn => fn(t, dt)); },
     setTimeOfDay,
+    setWeather,
+    setMailboxFlag(up) { mailboxFlagUp = !!up; },
+    triggerKoiFeed,
     setDoorHover(hovering) { if (doorTargetAngle < 1.2) doorTargetAngle = hovering ? -0.32 : 0; },
     setDoorOpen(open) { doorTargetAngle = open ? -1.75 : 0; }
   };
